@@ -4,6 +4,27 @@ All notable DASH changes are recorded here. Versions follow Semantic Versioning;
 prereleases are used until the clean-host installation contract has been proven
 by operators outside the development environment.
 
+## [0.1.0] - 2026-12-01
+
+### Release
+
+- First stable DASH release for Linux x86_64 hosts with AVX2 and Docker
+  Compose. The GitHub-hosted Ubuntu 24.04 release run passed full validation,
+  reproducible asset packaging, and the clean no-start installation smoke test.
+- Includes the CVE-specific runtime image overlays and qualification workflow,
+  automatic story-partition discovery and provisioning, and the security
+  hardening documented in the beta release notes.
+- Publishes a deterministic source package, SPDX 2.3 SBOM, checksums,
+  release manifest, in-toto/SLSA provenance, GitHub artifact attestations, and
+  separately verified experimental loader packages.
+
+### Distribution constraints
+
+- Funcom server binaries, Steam package files, container images, game assets,
+  credentials, saves, databases, and runtime logs are not distributed.
+
+[0.1.0]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.0
+
 ## [0.1.0-beta.4] - 2026-12-01
 
 ### Fixed
