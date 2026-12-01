@@ -136,19 +136,12 @@ bootstrap checklist, initialize the database once, and select a map policy.
 With a current GitHub CLI:
 
 ```bash
-gh release verify v0.1.0-beta.1 \
-  --repo snapetech/DuneAwakeningSelfHost
-
 gh release download v0.1.0-beta.1 \
   --repo snapetech/DuneAwakeningSelfHost \
   --pattern 'dash-v0.1.0-beta.1-linux-x86_64.tar.gz'
 
-gh release verify-asset v0.1.0-beta.1 \
-  dash-v0.1.0-beta.1-linux-x86_64.tar.gz \
-  --repo snapetech/DuneAwakeningSelfHost
-
 gh attestation verify dash-v0.1.0-beta.1-linux-x86_64.tar.gz \
-  --repo snapetech/DuneAwakeningSelfHost
+  --repo snapetech-org/DuneAwakeningSelfHost
 ```
 
 Offline checksum and structure verification remains available:

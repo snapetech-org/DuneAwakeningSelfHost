@@ -94,5 +94,10 @@ fi
 gh api --method PATCH "repos/$repository/releases/$release_id" "${publish_fields[@]}" >/dev/null
 immutable="$(gh api -H 'X-GitHub-Api-Version: 2026-03-10' "repos/$repository/releases/tags/$tag" --jq .immutable)"
 [[ "$immutable" == true ]] || { printf 'published release is not immutable\n' >&2; exit 1; }
-gh release verify "$tag" --repo "$repository"
+# This workflow signs the files as artifact attestations before upload. Verify
+# those exact subjects; `gh release verify` looks for a separate tag-level
+# release attestation, which is not emitted by actions/attest.
+for asset in "${assets[@]}"; do
+  gh attestation verify "$asset" --repo "$repository"
+done
 gh release view "$tag" --repo "$repository" --json url,tagName,isDraft,isPrerelease,publishedAt
