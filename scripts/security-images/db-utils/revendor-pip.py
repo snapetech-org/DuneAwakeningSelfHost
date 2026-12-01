@@ -54,20 +54,23 @@ for name, payload in licenses.items():
     (vendor / 'pkg_resources' / name).write_bytes(payload)
 inventory = vendor / 'vendor.txt'
 data = inventory.read_text()
-data, count = re.subn(r'(?m)^setuptools==70\.3\.0$', 'setuptools==80.10.2', data)
-assert count == 1
+setuptools_pin = re.search(r'(?m)^setuptools==([^\n]+)$', data)
+assert setuptools_pin and setuptools_pin.group(1) in {'70.3.0', '80.10.2'}
+data = re.sub(r'(?m)^setuptools==[^\n]+$', 'setuptools==80.10.2', data)
 inventory.write_text(data)
 bom = vendor / 'bom.cdx.json'
 data = json.loads(bom.read_text())
 rows = [x for x in data['components'] if x['name'] == 'setuptools']
-assert len(rows) == 1 and rows[0]['version'] == '70.3.0'
+assert len(rows) == 1 and rows[0]['version'] in {'70.3.0', '80.10.2'}
 row = rows[0]
+old_bom_ref = row.get('bom-ref')
 # Hashes describe the original wheel, not this replaced subset: remove stale hashes.
 row.pop('hashes', None)
 for key in ('bom-ref', 'purl'):
     if key in row:
-        row[key] = row[key].replace('70.3.0', '80.10.2')
+        row[key] = re.sub(r'(?<=@)[^@]+$', '80.10.2', row[key])
 row['version'] = '80.10.2'
-data = json.loads(json.dumps(data).replace('pkg:pypi/setuptools@70.3.0', 'pkg:pypi/setuptools@80.10.2'))
+if old_bom_ref and old_bom_ref != 'pkg:pypi/setuptools@80.10.2':
+    data = json.loads(json.dumps(data).replace(old_bom_ref, 'pkg:pypi/setuptools@80.10.2'))
 bom.write_text(json.dumps(data, indent=2) + '\n')
 print(json.dumps({'pip': pip.__version__, 'vendoredSetuptoolsSubset': '80.10.2', 'codeSha256': hashlib.sha256(text.encode()).hexdigest()}))
