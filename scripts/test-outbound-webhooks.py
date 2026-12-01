@@ -6,6 +6,7 @@ import http.server
 import json
 import pathlib
 import socketserver
+import subprocess
 import sys
 import tempfile
 import threading
@@ -90,6 +91,26 @@ class WebhookTests(unittest.TestCase):
             max_attempts=max_attempts,
             sleep=lambda _seconds: None,
         )
+
+    def test_cli_add_does_not_print_secret_and_saves_private_config(self):
+        config = self.root / "private-webhooks.json"
+        completed = subprocess.run(
+            [
+                sys.executable,
+                str(pathlib.Path(__file__).with_name("outbound-webhooks.py")),
+                "--config", str(config), "add", "test_receiver",
+                f"http://127.0.0.1:{self.server.server_port}/hook",
+            ],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        self.assertNotIn("shown once", completed.stdout)
+        self.assertEqual(0o600, config.stat().st_mode & 0o777)
+        saved = json.loads(config.read_text(encoding="utf-8"))
+        secret = saved["endpoints"][0]["secret"]
+        self.assertGreaterEqual(len(secret), 32)
+        self.assertNotIn(secret, completed.stdout)
 
     def test_retry_signature_and_recursive_redaction(self):
         dispatcher = self.dispatcher(self.config())

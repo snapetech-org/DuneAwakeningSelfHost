@@ -160,11 +160,21 @@
 		doc.querySelectorAll("script, iframe, object, embed, link, meta, style").forEach(function (node) {
 			node.remove();
 		});
+		var urlAttributes = new Set(["href", "src", "xlink:href", "action", "formaction", "poster", "cite", "background"]);
 		doc.body.querySelectorAll("*").forEach(function (node) {
 			Array.prototype.slice.call(node.attributes).forEach(function (attribute) {
 				var name = attribute.name.toLowerCase();
-				var value = String(attribute.value || "").trim().toLowerCase();
-				if (name.indexOf("on") === 0 || value.indexOf("javascript:") === 0) {
+				var value = String(attribute.value || "").trim();
+				var normalized = value.replace(/[\u0000-\u0020\u007f]/g, "");
+				var scheme = /^([a-z][a-z0-9+.-]*):/i.exec(normalized);
+				var safeScheme = !scheme || /^(https?|mailto|tel)$/i.test(scheme[1]);
+				var protocolRelative = /^(?:\/\/|\\\\)/.test(normalized);
+				if (
+					name.indexOf("on") === 0 ||
+					name === "style" ||
+					name === "srcset" ||
+					(urlAttributes.has(name) && (!safeScheme || protocolRelative))
+				) {
 					node.removeAttribute(attribute.name);
 				}
 			});

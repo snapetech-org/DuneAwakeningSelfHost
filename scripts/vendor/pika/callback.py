@@ -165,7 +165,9 @@ class CallbackManager:
                     LOGGER.debug('Incremented callback reference counter: %r',
                                  callback_dict)
                 else:
-                    LOGGER.warning(self.DUPLICATE_WARNING, prefix, key)
+                    # Callback identifiers can contain peer-controlled data;
+                    # keep them out of logs and avoid log injection.
+                    LOGGER.warning('Duplicate callback found')
                 return prefix, key
 
         # Create the callback dictionary

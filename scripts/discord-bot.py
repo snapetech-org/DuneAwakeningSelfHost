@@ -216,7 +216,9 @@ class WebSocket:
         if parsed.query:
             self.path += "?" + parsed.query
         raw = socket.create_connection((self.host, self.port), timeout=timeout)
-        self.sock = ssl.create_default_context().wrap_socket(raw, server_hostname=self.host)
+        context = ssl.create_default_context()
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
+        self.sock = context.wrap_socket(raw, server_hostname=self.host)
         self.buffer = b""
         key = base64.b64encode(secrets.token_bytes(16)).decode("ascii")
         request = (

@@ -7,6 +7,7 @@ import stat
 import sys
 import tempfile
 import unittest
+import urllib.parse
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -49,7 +50,7 @@ class PeerWatchTests(unittest.TestCase):
         calls = []
         def fetch(url, headers, timeout, maximum):
             calls.append((url, headers, timeout, maximum))
-            return [{"sha": "b" * 40}] if "api.github.com" in url else [{"id": "c" * 40}]
+            return [{"sha": "b" * 40}] if urllib.parse.urlparse(url).hostname == "api.github.com" else [{"id": "c" * 40}]
         github = {"id": "owner/repo", "provider": "github", "pinned": "a" * 40}
         forgejo = {"id": "owner/repo", "provider": "forgejo", "pinned": "a" * 40}
         self.assertEqual("b" * 40, peer_watch.fetch_head(github, token="secret", timeout=999, fetch_json=fetch))

@@ -3,9 +3,11 @@
 
 import argparse
 import json
+import os
 import pathlib
 import secrets
 import sys
+import tempfile
 import urllib.parse
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "admin"))
@@ -14,11 +16,21 @@ import outbound_webhooks
 
 def save(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    temporary.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    temporary.chmod(0o600)
-    temporary.replace(path)
-    path.chmod(0o600)
+    fd, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    temporary = pathlib.Path(temporary_name)
+    try:
+        os.fchmod(fd, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            fd = -1
+            handle.write(json.dumps(data, indent=2, sort_keys=True) + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+        path.chmod(0o600)
+    finally:
+        if fd >= 0:
+            os.close(fd)
+        temporary.unlink(missing_ok=True)
 
 
 def origin(url):
@@ -79,7 +91,7 @@ def main():
         })
         save(path, data)
         outbound_webhooks.load_config(path)
-        print(f"added {args.endpoint_id}; signing secret (shown once): {signing_secret}")
+        print(f"added {args.endpoint_id}; signing secret saved in the mode-0600 config: {path}")
         return
     endpoint = next((item for item in data["endpoints"] if item["id"] == args.endpoint_id), None)
     if endpoint is None:

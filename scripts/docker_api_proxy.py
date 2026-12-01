@@ -147,10 +147,15 @@ def _restore_source_allowed(source: str) -> bool:
 
 
 def _user_pair(value):
-    match = re.fullmatch(r"([0-9]+):([0-9]+)", str(value or ""))
+    value = str(value or "")
+    if len(value) > 21:
+        return None
+    match = re.fullmatch(r"([0-9]{1,10}):([0-9]{1,10})", value)
     if not match:
         return None
     uid, gid = int(match.group(1)), int(match.group(2))
+    if uid > 4294967295 or gid > 4294967295:
+        return None
     return (uid, gid) if uid > 0 and gid >= 0 else None
 
 

@@ -77,7 +77,7 @@ def _building_type(value):
 
 
 def _name(value, fallback="Imported Blueprint"):
-    value = re.sub(r"[_\\.]", " ", str(value or fallback))
+    value = re.sub(r"[_\\.]", " ", str(value or fallback)[: MAX_BLUEPRINT_NAME * 8])
     value = re.sub(r"\s+", " ", value).strip()
     value = re.sub(r"\s*\(\d+\)\s*$", "", value).strip() or fallback
     return value[:MAX_BLUEPRINT_NAME]

@@ -4,6 +4,43 @@ All notable DASH changes are recorded here. Versions follow Semantic Versioning;
 prereleases are used until the clean-host installation contract has been proven
 by operators outside the development environment.
 
+## [0.1.0-beta.3] - 2026-11-30
+
+### Security
+
+- Harden public HTML sanitization against obfuscated and protocol-relative URL
+  schemes, inline styles, and `srcset` attributes.
+- Bound user-controlled blueprint names, Docker user/group IDs, and blueprint
+  validation work.
+- Store outbound webhook configuration atomically with mode `0600`, and stop
+  printing generated signing secrets.
+- Require TLS 1.2 or newer for the Discord bot WebSocket and keep peer-provided
+  callback identifiers out of logs.
+- Keep the existing CVE-specific runtime image overlays and qualification
+  workflow documented in `docs/runtime-security-images.md`.
+
+### Fixed
+
+- Correct GitHub peer URL validation to compare the parsed hostname exactly.
+- Preserve automatic discovery and provisioning of official story partitions,
+  including Sietch Ta'lab, without manual database edits.
+
+### Security review
+
+- The remaining setuptools 80.10.2 advisories affect macOS source-distribution
+  extraction and Windows legacy wheel installation. The embedded game runtime
+  is Python 3.9, while the patched setuptools versions require Python 3.10 or
+  newer. The affected build/install paths are not used by the Linux runtime;
+  upgrading the embedded package would break compatibility. Reassess when the
+  vendor runtime supports Python 3.10 or newer.
+
+### Distribution constraints
+
+- Funcom server binaries, Steam package files, container images, game assets,
+  credentials, saves, databases, and runtime logs are not distributed.
+
+[0.1.0-beta.3]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.0-beta.3
+
 ## [0.1.0-beta.1] - 2026-07-17
 
 ### Added
@@ -30,4 +67,4 @@ by operators outside the development environment.
 - The supported server target is Linux x86_64 with AVX2. Windows and macOS are
   operator workstations, not native server targets.
 
-[0.1.0-beta.1]: https://github.com/snapetech/DuneAwakeningSelfHost/releases/tag/v0.1.0-beta.1
+[0.1.0-beta.1]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.0-beta.1

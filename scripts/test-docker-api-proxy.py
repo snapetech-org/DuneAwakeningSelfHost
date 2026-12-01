@@ -182,6 +182,12 @@ class DockerApiProxyPolicyTests(unittest.TestCase):
         self.assertEqual(proxy.ProxyServer.request_queue_size, 128)
         self.assertEqual(proxy.MAX_STATS_IN_FLIGHT, 8)
 
+    def test_user_pair_bounds_numeric_components(self):
+        self.assertEqual((1000, 1000), proxy._user_pair("1000:1000"))
+        self.assertEqual((1, 4294967295), proxy._user_pair("1:4294967295"))
+        self.assertIsNone(proxy._user_pair("4294967296:1000"))
+        self.assertIsNone(proxy._user_pair("1" * 100000 + ":0"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
