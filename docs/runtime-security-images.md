@@ -220,6 +220,19 @@ for a later image. For a new candidate, retain its scan and qualification
 evidence, inspect its immutable ID, and update the snapshot only after the
 guarded rollout confirms the running image.
 
+The deployed source directory on `kspls0` had no Git metadata during this
+inspection. Its `compose.yaml`, `compose.allmaps.yaml`, selected BRT overlay,
+and Director host-network overlays matched this checkout. Its
+`compose.metrics.yaml`, `.env.example`, and `images/postgres-security/Dockerfile`
+did not: the metrics copy used upstream image defaults and a
+`DATA_SOURCE_PASS` environment variable instead of the checked-in custom image
+defaults and password-file secret; the example environment and PostgreSQL
+build recipe were also older. The live `compose.cpu-affinity.yaml` is generated
+from host hardware and operator overrides, so its difference is expected and
+it remains Git-ignored. Treat the checked-in repository as the source of truth
+for future source deployments; the private production environment and generated
+host overlay remain separate runtime inputs.
+
 The director and text router can use locally built package overlays for a
 specific vendor build. Build each overlay from the exact vendor image selected
 by `DUNE_IMAGE_TAG`, then scan and test it before changing the private `.env`.
