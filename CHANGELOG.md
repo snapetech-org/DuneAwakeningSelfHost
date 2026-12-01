@@ -4,6 +4,21 @@ All notable DASH changes are recorded here. Versions follow Semantic Versioning;
 prereleases are used until the clean-host installation contract has been proven
 by operators outside the development environment.
 
+## [0.1.0-beta.4] - 2026-12-01
+
+### Fixed
+
+- Verify each published release asset against its GitHub artifact attestation.
+  The publisher still checks GitHub's immutable-release flag and every uploaded
+  asset digest before completing.
+
+### Distribution constraints
+
+- Funcom server binaries, Steam package files, container images, game assets,
+  credentials, saves, databases, and runtime logs are not distributed.
+
+[0.1.0-beta.4]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.0-beta.4
+
 ## [0.1.0-beta.3] - 2026-11-30
 
 ### Security
