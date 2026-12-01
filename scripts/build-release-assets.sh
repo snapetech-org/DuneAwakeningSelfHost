@@ -59,11 +59,8 @@ SOURCE_DATE_EPOCH="$epoch" DUNE_LINUX_CLIENT_LOADER_VERSION="$version" \
 SOURCE_DATE_EPOCH="$epoch" DUNE_WINDOWS_CLIENT_LOADER_VERSION="$version" \
   "$root/scripts/package-windows-client-loader.sh"
 
-for directory in "$root/dist/linux-server-loader" "$root/dist/linux-client-loader" "$root/dist/windows-client-loader"; do
-  find "$directory" -maxdepth 1 -type f \
-    \( -name "*-${version}-*.tar.gz" -o -name "*-${version}-*.tar.gz.sha256" -o -name "*-${version}-*.tar.gz.verification.json" \) \
-    -exec cp -- {} "$output/" \;
-done
+python3 "$root/scripts/copy-release-loader-assets.py" \
+  --root "$root/dist" --version "$version" --output-dir "$output"
 
 notes="$root/docs/releases/${version}.md"
 [[ -f "$notes" ]] || { printf 'release notes are missing: %s\n' "$notes" >&2; exit 1; }

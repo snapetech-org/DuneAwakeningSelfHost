@@ -16,6 +16,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 BUILD = ROOT / "scripts" / "build-release.py"
 FINALIZE = ROOT / "scripts" / "finalize-release.py"
 INSTALL = ROOT / "scripts" / "install-release.sh"
+COPY_LOADERS = ROOT / "scripts" / "copy-release-loader-assets.py"
 TAG = "v0.1.0-beta.1"
 
 
@@ -94,6 +95,26 @@ class ReleasePackagingTests(unittest.TestCase):
         installed = json.loads((prefix / "current" / ".dash-release.json").read_text(encoding="utf-8"))
         self.assertEqual(installed["commit"], self.commit)
         self.assertEqual(installed["releaseVersion"], "0.1.0-beta.1")
+
+    def test_loader_asset_selection_excludes_prefix_colliding_prereleases(self):
+        root = self.base / "loader-dist"
+        output = self.base / "release"
+        for directory, prefix, platform in (
+            ("linux-server-loader", "dune-linux-server-loader", "linux-x86_64"),
+            ("linux-client-loader", "dune-linux-client-loader", "linux-x86_64"),
+            ("windows-client-loader", "dune-windows-client-loader", "windows-x86_64"),
+        ):
+            for version in ("v0.1.0", "v0.1.0-beta.1"):
+                base = root / directory / f"{prefix}-{version}-{platform}.tar.gz"
+                base.parent.mkdir(parents=True, exist_ok=True)
+                base.write_text(version, encoding="utf-8")
+                pathlib.Path(str(base) + ".sha256").write_text("checksum\n", encoding="utf-8")
+                pathlib.Path(str(base) + ".verification.json").write_text("{}\n", encoding="utf-8")
+
+        run("python3", str(COPY_LOADERS), "--root", str(root), "--version", "v0.1.0", "--output-dir", str(output))
+        names = {path.name for path in output.iterdir()}
+        self.assertEqual(9, len(names))
+        self.assertTrue(all("beta" not in name for name in names))
 
     def test_corruption_is_rejected(self):
         output = self.base / "release"
