@@ -187,11 +187,38 @@ being delivered through the existing pull request on compatible public
 GitHub-hosted runners.
 
 The PostgreSQL 17.4 / Alpine 3.21 overlay above is retained only as historical
-rollback documentation. Alpine 3.21 is out of support. The current tag is
+rollback documentation. Alpine 3.21 is out of support. The reproducible
+November 14 candidate tag is
 `snape/dune-postgres:security-17.12-alpine3.24-gosu1.19-go1.27.4-20261114`.
+On `kspls0`, this was rebuilt on November 30 as
+`snape/dune-postgres:security-17.12-alpine3.24-gosu1.19-go1.27.4-20261130T2219Z`
+(image ID `sha256:a6cec9156073812b8b01fd0d4ecdab6599c7f8b5f036ccfefe1375bde6b4f210`).
 PostgreSQL 17.12 is a same-major update; retain the previous local image and
 exact ID for rollback. Do not use `apk upgrade` to change PostgreSQL server
 binaries: the server version must come from the pinned base image.
+
+### Production image snapshot — `kspls0`, November 30, 2026
+
+This is a read-only snapshot of the running custom security derivatives. The
+private deployment environment selects these host-local image tags; Compose
+defaults remain portable qualification references. Image IDs are recorded to
+distinguish the scanned/loaded images from mutable tags.
+
+| Service role | Running image | Loaded image ID | Verified metadata |
+| --- | --- | --- | --- |
+| Game maps | `snape/dune-server:qualified-2181988-0-shipping-7a599f2bfe27` | `sha256:10fddcb62f94f8d8ccf3e7246da4c872c0158f8dc583e771ca2192ad27a60155` | Vendor build `2181988`; qualification and scan evidence are under the private `backups/admin-panel/runtime-security-auto/auto-2181988-0-shipping-7a599f2bfe27/` directory. |
+| PostgreSQL | `snape/dune-postgres:security-17.12-alpine3.24-gosu1.19-go1.27.4-20261130T2219Z` | `sha256:a6cec9156073812b8b01fd0d4ecdab6599c7f8b5f036ccfefe1375bde6b4f210` | PostgreSQL `17.12`, Alpine `3.24`; rebuilt from the qualified 17.12 security recipe. |
+| RabbitMQ brokers | `snape/dune-rabbitmq:security-db60ae95-bf17-46e6-abed-3641fc078461` | `sha256:2d707d46997314fcbf7e7e1c6aade3e396c9d1ef2fae413e044ac5729288bf36` | Image label binds the derivative to base image `sha256:980712db2dfceedb8837d23531b5db20d4e7c1325c8b27228dc030471955bb1d`. |
+| Admin panel and DB utility roles | `snape/dune-db-utils:security-1f8b189d-6093-4b4e-b7b7-5fda6afe6678` | `sha256:23e756fe2757fa5c96af39474a3be8d72b691deefc9586f5a99e284989c17903` | Image labels bind the derivative to base `sha256:43e9c475932f9423f4855890cbff10803b2ef780f9589e610d8b26c123b87bcb` and packages `postgresql17`, `postgresql17-client`, and `libpq` at `17.12-r0`. |
+| Admin chat commands | `snape/dune-db-utils:security-5ef9b612-1780-4c69-bbc7-5696164769c0` | `sha256:c6396fa2d4ef3b9902deb51cd61c68ff4cae40e13dd48f4c7b46b635cf1c5644` | Separate host-local derivative and pin from the Admin/DB utility image. |
+| Director | `snape/dune-bg-director:security-2181988-dotnet-10.0.15-alpine-20261112` | `sha256:2fb24a18bea5947729c726e56a8d35f98bb4f888d78c0f9d1c883b0a6f5e2490` | Vendor build `2181988`; .NET `10.0.15`. |
+| Gateway | `snape/dune-gateway:security-2181988-krb5-libpq-18.7-20261114` | `sha256:9841de9d9896e1f39f388897beab98517df7ce6aa698597709c42ed75ffa08bd` | Vendor build `2181988`; libpq `18.7`. |
+| Admin ingress | Image pinned directly by ID `sha256:41bfd2c836afbdeb1993109bc4c63dcaa0e1a5a12dd0a9e10fcfd91c2c702438` | `sha256:41bfd2c836afbdeb1993109bc4c63dcaa0e1a5a12dd0a9e10fcfd91c2c702438` | Caddy `v2.11.8`; OCI source labels identify the Caddy Docker image. |
+
+Treat this as a dated deployment record, not as a portable default or approval
+for a later image. For a new candidate, retain its scan and qualification
+evidence, inspect its immutable ID, and update the snapshot only after the
+guarded rollout confirms the running image.
 
 The director and text router can use locally built package overlays for a
 specific vendor build. Build each overlay from the exact vendor image selected
