@@ -8,6 +8,25 @@ id=$(docker image inspect --format '{{.Id}}' "$tag")
 [[ $id =~ ^sha256:[0-9a-f]{64}$ ]]
 scripts=$(cd "$(dirname "$0")" && pwd)
 cd "$out"
+trivy_run() {
+  if command -v trivy >/dev/null 2>&1; then
+    trivy "$@"
+    return
+  fi
+  scanner=aquasec/trivy:0.76.2
+  scanner_id=sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+  loaded_id=$(docker image inspect --format '{{.Id}}' "$scanner" 2>/dev/null || true)
+  if [[ "$loaded_id" != "$scanner_id" ]]; then
+    docker pull "$scanner"
+    loaded_id=$(docker image inspect --format '{{.Id}}' "$scanner")
+  fi
+  [[ "$loaded_id" == "$scanner_id" ]] || { echo "pinned Trivy scanner image is unavailable or changed" >&2; return 1; }
+  cache_dir="${TRIVY_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/trivy}"
+  mkdir -p "$cache_dir"
+  docker run --rm --network host --user "$(id -u):$(id -g)" \
+    -e HOME=/tmp -e TRIVY_CACHE_DIR=/cache \
+    -v "$PWD:/work" -v "$cache_dir:/cache" -w /work "$scanner_id" image "$@"
+}
 for file in candidate.tar scan.json SHA256SUMS candidate.id candidate.tag debian-tracker.sha256 candidate.openvex.json scan.adjusted.json scan.installed-release.json; do
   [[ ! -e $file ]] || { echo "Output already exists: $file" >&2; exit 1; }
 done
@@ -18,7 +37,7 @@ docker save --output candidate.tar "$id"
 config=$(tar -xOf candidate.tar manifest.json | jq -er 'select(length == 1) | .[0].Config')
 [[ $config =~ ^(blobs/sha256/[a-f0-9]{64}|[a-f0-9]{64}\.json)$ ]]
 digest=$(tar -xOf candidate.tar "$config" | sha256sum | cut -d' ' -f1)
-trivy image --input candidate.tar --scanners vuln --pkg-types os,library --severity HIGH,CRITICAL \
+trivy_run image --input candidate.tar --scanners vuln --pkg-types os,library --severity HIGH,CRITICAL \
   --ignorefile /dev/null --format json --output scan.json --timeout 30m
 check_report() {
   jq -e --arg config "sha256:$digest" --arg required "$required" '
@@ -52,7 +71,7 @@ if [[ ${4:-} == db-utils ]]; then
       all(.Results[]; ((.Vulnerabilities // []) | length == 0))
     ' scan.json >/dev/null
     report=scan.installed-release.json
-    trivy image --input candidate.tar --distro "alpine/$release" --skip-db-update --scanners vuln \
+    trivy_run image --input candidate.tar --distro "alpine/$release" --skip-db-update --scanners vuln \
       --pkg-types os,library --severity HIGH,CRITICAL --ignorefile /dev/null --format json --output "$report" --timeout 30m
     check_report "$report"
     jq -e --arg release "$release" '.Metadata.OS.Name == $release' "$report" >/dev/null
@@ -68,7 +87,7 @@ if [[ ${4:-} == steamcmd ]] && jq -e 'any(.Results[].Vulnerabilities[]?; true)' 
   sha256sum "$tracker" | cut -d' ' -f1 > debian-tracker.sha256
   python3 "$scripts/security-images/steamcmd/assess-debian.py" "$id" scan.json "$tracker" candidate.openvex.json
   report=scan.adjusted.json
-  trivy image --input candidate.tar --scanners vuln --pkg-types os,library --severity HIGH,CRITICAL \
+  trivy_run image --input candidate.tar --scanners vuln --pkg-types os,library --severity HIGH,CRITICAL \
     --ignorefile /dev/null --skip-db-update --vex candidate.openvex.json --format json --output "$report" --timeout 30m
   check_report "$report"
   files+=(debian-tracker.sha256 candidate.openvex.json "$report")
