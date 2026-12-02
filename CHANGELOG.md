@@ -4,7 +4,7 @@ All notable DASH changes are recorded here. Versions follow Semantic Versioning;
 prereleases are used until the clean-host installation contract has been proven
 by operators outside the development environment.
 
-## [0.2.0] - 2026-12-02
+## [0.1.1] - 2026-12-02
 
 ### Security
 
@@ -24,7 +24,7 @@ by operators outside the development environment.
 - Verify the resulting running images, control-plane routing, FLS publication,
   core-map readiness, and join endpoint after the guarded rollout.
 
-[0.2.0]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.2.0
+[0.1.1]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.1
 
 ## [0.1.0] - 2026-12-01
 
