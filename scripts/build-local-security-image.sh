@@ -16,7 +16,16 @@ id=$(jq -er .id "$output/base.json")
 run_id=$(cat /proc/sys/kernel/random/uuid)
 alias="dune-local-base:$run_id"
 docker tag "$id" "$alias"
-trap 'docker image rm --no-prune "$alias" >/dev/null' EXIT
+bundle_tmp=""
+container=""
+buildx_config=""
+cleanup() {
+  [[ -z "$container" ]] || docker rm -f "$container" >/dev/null 2>&1 || true
+  [[ -z "$bundle_tmp" ]] || rm -rf -- "$bundle_tmp"
+  [[ -z "$buildx_config" ]] || rm -rf -- "$buildx_config"
+  docker image rm --no-prune "$alias" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
 args=(--build-arg "BASE_IMAGE=$alias" --label "tech.snape.security.base-image-id=$id")
 ctx="scripts/security-images/$component"
 required=os-pkgs
@@ -41,11 +50,6 @@ case "$component" in
     [[ $patch =~ ^10\.0\.([0-9]+)$ && ${BASH_REMATCH[1]} -ge 15 ]]
     bundle_tmp=$(mktemp -d)
     container=$(docker create "$base")
-    cleanup_bundle() {
-      docker rm -f "$container" >/dev/null 2>&1 || true
-      rm -rf -- "$bundle_tmp"
-    }
-    trap 'cleanup_bundle; docker image rm --no-prune "$alias" >/dev/null 2>&1 || true' EXIT
     docker cp "$container:$app_dir/$app" "$bundle_tmp/$app"
     python3 scripts/security-images/dotnet/extract.py "$bundle_tmp/$app" "$bundle_tmp/extracted" >/dev/null
     if python3 - "$bundle_tmp/extracted/$app.runtimeconfig.json" "$patch" <<'PY'
@@ -83,7 +87,8 @@ PY
   *) echo "Unknown component: $component" >&2; exit 2 ;;
 esac
 tag="snape/$namespace:security-$run_id"
-docker build --no-cache --pull=false "${args[@]}" -t "$tag" "$ctx"
+buildx_config=$(mktemp -d "${TMPDIR:-/tmp}/dune-buildx-config.XXXXXX")
+BUILDX_CONFIG="$buildx_config" docker build --no-cache --pull=false "${args[@]}" -t "$tag" "$ctx"
 image=$(docker image inspect --format '{{.Id}}' "$tag")
 printf '%s %s\n' "$image" "$tag" > "$output/build-image.txt"
 docker image inspect "$image" | jq -e --slurpfile base "$output/base.json" '
