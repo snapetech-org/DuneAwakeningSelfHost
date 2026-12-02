@@ -4,6 +4,28 @@ All notable DASH changes are recorded here. Versions follow Semantic Versioning;
 prereleases are used until the clean-host installation contract has been proven
 by operators outside the development environment.
 
+## [0.2.0] - 2026-12-02
+
+### Security
+
+- Rebase Director, Text Router, and Gateway security derivatives from each
+  exact Steam-loaded vendor image, then bind the approved image ID to that
+  vendor build.
+- Remove a derivative when the vendor's Gateway package versions or bundled
+  .NET runtime already meet the maintained security floor.
+- Keep Steam updates moving if a control-plane derivative fails to build or
+  scan; clear its stale pin, use the vendor image, and log the qualification
+  failure with its evidence path.
+- Run candidate scans with the pinned Trivy container when no host Trivy
+  binary is installed, and isolate Buildx temporary state per build.
+
+### Operations
+
+- Verify the resulting running images, control-plane routing, FLS publication,
+  core-map readiness, and join endpoint after the guarded rollout.
+
+[0.2.0]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.2.0
+
 ## [0.1.0] - 2026-12-01
 
 ### Release
