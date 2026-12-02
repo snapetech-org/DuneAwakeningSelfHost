@@ -11,7 +11,7 @@ repo_root=$(cd -- "$script_dir/.." && pwd)
 cd "$repo_root"
 
 env_value() {
-  awk -F= -v key="$1" '$1 == key { sub(/^[^=]*=/, ""); gsub(/^\"|\"$/, ""); value=$0 } END { print value }' "$env_file"
+  awk -F= -v key="$1" '$1 == key { sub(/^[^=]*=/, ""); gsub(/^"|"$/, "", $0); value=$0 } END { print value }' "$env_file"
 }
 
 tag=${DUNE_IMAGE_TAG:-$(env_value DUNE_IMAGE_TAG)}
