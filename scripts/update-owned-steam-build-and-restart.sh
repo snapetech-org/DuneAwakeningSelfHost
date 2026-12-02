@@ -364,6 +364,7 @@ fi
 # Rebase locally maintained control-plane security fixes onto the exact vendor
 # images loaded above. The helper is idempotent for an already-qualified pin,
 # so it can also repair stale or cleared pins on an otherwise-current package.
+old_control_security_state=$(grep -E '^DUNE_(DIRECTOR|TEXT_ROUTER|GATEWAY)_(IMAGE|IMAGE_ID|VENDOR_TAG)=' "$env_file" | sha256sum | cut -d' ' -f1)
 unset DUNE_DIRECTOR_IMAGE DUNE_DIRECTOR_IMAGE_ID DUNE_DIRECTOR_VENDOR_TAG \
   DUNE_TEXT_ROUTER_IMAGE DUNE_TEXT_ROUTER_IMAGE_ID DUNE_TEXT_ROUTER_VENDOR_TAG \
   DUNE_GATEWAY_IMAGE DUNE_GATEWAY_IMAGE_ID DUNE_GATEWAY_VENDOR_TAG
@@ -374,6 +375,8 @@ for security_prefix in DUNE_DIRECTOR DUNE_TEXT_ROUTER DUNE_GATEWAY; do
     export "$security_key=$(env_value "$security_key")"
   done
 done
+new_control_security_state=$(grep -E '^DUNE_(DIRECTOR|TEXT_ROUTER|GATEWAY)_(IMAGE|IMAGE_ID|VENDOR_TAG)=' "$env_file" | sha256sum | cut -d' ' -f1)
+[[ "$old_control_security_state" == "$new_control_security_state" ]] || updated=true
 
 printf '\nverifying final Steam/package state\n'
 ./scripts/check-steam-update.sh "$env_file"
