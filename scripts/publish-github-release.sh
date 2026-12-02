@@ -35,14 +35,13 @@ else
   exit 1
 fi
 gh api "repos/$repository/git/ref/tags/$tag" >/dev/null
-if gh release view "$tag" --repo "$repository" >/dev/null 2>&1; then
+existing_release="$(gh release list --repo "$repository" --exclude-drafts=false \
+  --json tagName,isDraft --jq ".[] | select(.tagName == \"$tag\") | .isDraft")"
+resume_draft=false
+if [[ "$existing_release" == true ]]; then
+  resume_draft=true
+elif [[ -n "$existing_release" ]]; then
   printf 'release already exists: %s\n' "$tag" >&2
-  exit 1
-fi
-existing_draft_id="$(gh api "repos/$repository/releases?per_page=100" \
-  --jq ".[] | select(.draft == true and .tag_name == \"$tag\") | .id")"
-if [[ -n "$existing_draft_id" ]]; then
-  printf 'draft release already exists for %s: %s\n' "$tag" "$existing_draft_id" >&2
   exit 1
 fi
 
@@ -52,29 +51,24 @@ prerelease=()
 latest=(--latest)
 if [[ "$tag" == *-* ]]; then prerelease=(--prerelease); latest=(--latest=false); fi
 
-gh release create "$tag" --repo "$repository" --verify-tag --draft \
-  --title "DASH $tag" --notes-file "$notes" "${prerelease[@]}" "${latest[@]}"
-
 mapfile -d '' assets < <(find "$asset_dir" -maxdepth 1 -type f -print0 | sort -z)
 [[ ${#assets[@]} -gt 0 ]] || { printf 'no release assets found\n' >&2; exit 1; }
-gh release upload "$tag" --repo "$repository" "${assets[@]}"
+if [[ "$resume_draft" != true ]]; then
+  gh release create "$tag" --repo "$repository" --verify-tag --draft \
+    --title "DASH $tag" --notes-file "$notes" "${prerelease[@]}" "${latest[@]}"
+  gh release upload "$tag" --repo "$repository" "${assets[@]}"
+fi
 
-# Draft releases are intentionally absent from the releases-by-tag endpoint.
-# Discover the one draft created above through the repository release list.
-release_id="$(gh api "repos/$repository/releases?per_page=100" \
-  --jq ".[] | select(.draft == true and .tag_name == \"$tag\") | .id")"
-[[ "$release_id" =~ ^[0-9]+$ ]] || {
-  printf 'could not resolve exactly one draft release for %s\n' "$tag" >&2
-  exit 1
-}
+# `gh release view` can resolve drafts by their tag even when the REST releases
+# collection omits them from the GITHUB_TOKEN view.
 remote_json="$(mktemp)"
 trap 'rm -f -- "$immutable_error" "$remote_json"' EXIT
-gh api --paginate "repos/$repository/releases/$release_id/assets?per_page=100" > "$remote_json"
+gh release view "$tag" --repo "$repository" --json assets > "$remote_json"
 python3 - "$asset_dir" "$remote_json" <<'PY'
 import hashlib,json,pathlib,sys
 root=pathlib.Path(sys.argv[1])
 with open(sys.argv[2], encoding="utf-8") as handle:
-    remote=json.load(handle)
+    remote=json.load(handle)["assets"]
 expected={path.name: hashlib.sha256(path.read_bytes()).hexdigest() for path in root.iterdir() if path.is_file() and not path.is_symlink()}
 observed={row.get("name"): str(row.get("digest") or "").removeprefix("sha256:") for row in remote}
 if expected != observed:
@@ -85,14 +79,10 @@ if expected != observed:
 print(f"verified {len(expected)} uploaded asset digests")
 PY
 
-publish_fields=(-F draft=false)
-if [[ "$tag" == *-* ]]; then
-  publish_fields+=(-F prerelease=true -f make_latest=false)
-else
-  publish_fields+=(-F prerelease=false -f make_latest=true)
-fi
-gh api --method PATCH "repos/$repository/releases/$release_id" "${publish_fields[@]}" >/dev/null
-immutable="$(gh api -H 'X-GitHub-Api-Version: 2026-03-10' "repos/$repository/releases/tags/$tag" --jq .immutable)"
+gh release edit "$tag" --repo "$repository" --draft=false \
+  --prerelease="$([[ "$tag" == *-* ]] && echo true || echo false)" \
+  --latest="$([[ "$tag" != *-* ]] && echo true || echo false)"
+immutable="$(gh release view "$tag" --repo "$repository" --json isImmutable --jq .isImmutable)"
 [[ "$immutable" == true ]] || { printf 'published release is not immutable\n' >&2; exit 1; }
 # This workflow signs the files as artifact attestations before upload. Verify
 # those exact subjects; `gh release verify` looks for a separate tag-level
