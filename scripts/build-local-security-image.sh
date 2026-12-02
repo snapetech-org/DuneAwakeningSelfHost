@@ -39,6 +39,35 @@ case "$component" in
     runtime=$(docker image inspect --format '{{index .RepoDigests 0}}' "$runtime")
     patch=$(docker run --rm --network none --entrypoint dotnet "$runtime" --list-runtimes | awk '$1 == "Microsoft.AspNetCore.App" {print $2}')
     [[ $patch =~ ^10\.0\.([0-9]+)$ && ${BASH_REMATCH[1]} -ge 15 ]]
+    bundle_tmp=$(mktemp -d)
+    container=$(docker create "$base")
+    cleanup_bundle() {
+      docker rm -f "$container" >/dev/null 2>&1 || true
+      rm -rf -- "$bundle_tmp"
+    }
+    trap 'cleanup_bundle; docker image rm --no-prune "$alias" >/dev/null 2>&1 || true' EXIT
+    docker cp "$container:$app_dir/$app" "$bundle_tmp/$app"
+    python3 scripts/security-images/dotnet/extract.py "$bundle_tmp/$app" "$bundle_tmp/extracted" >/dev/null
+    if python3 - "$bundle_tmp/extracted/$app.runtimeconfig.json" "$patch" <<'PY'
+import json, re, sys
+config = json.load(open(sys.argv[1]))
+frameworks = config.get("runtimeOptions", {}).get("includedFrameworks", [])
+versions = [item.get("version", "") for item in frameworks]
+required = tuple(map(int, sys.argv[2].split(".")))
+valid = len(versions) == 2 and all(re.fullmatch(r"10\.0\.\d+", value) for value in versions)
+sys.exit(10 if valid and all(tuple(map(int, value.split("."))) >= required for value in versions) else 0)
+PY
+    then
+      :
+    else
+      rc=$?
+      if [[ $rc == 10 ]]; then
+        printf 'vendor %s already includes .NET %s or newer; custom overlay superseded\n' "$component" "$patch" >&2
+        printf 'SUPERSEDED\n' > "$output/build-image.txt"
+        exit 10
+      fi
+      exit "$rc"
+    fi
     args+=(--build-arg "ASPNET_IMAGE=$runtime" --build-arg "DOTNET_PATCH=$patch"
            --build-arg "APP_DIR=$app_dir" --build-arg "APP=$app")
     printf '%s\n' "$runtime" > "$output/runtime.digest"

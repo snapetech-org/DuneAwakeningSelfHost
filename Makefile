@@ -267,6 +267,7 @@ test-maintenance-outcomes:
 test-hotfix-update-readiness:
 	bash scripts/test-hotfix-update-readiness.sh
 	bash -n scripts/hotfix-auto-update-and-restart.sh scripts/test-hotfix-update-readiness.sh
+	bash -n scripts/rebase-control-security-images.sh scripts/build-local-security-image.sh scripts/update-owned-steam-build-and-restart.sh
 
 .PHONY: test-dune-health-monitor
 validate: test-dune-health-monitor

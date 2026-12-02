@@ -294,6 +294,16 @@ image; it records a per-image failure stamp and retries after
 remain private. Run the builder directly to stage and inspect an approval
 without changing the live environment:
 
+The Steam updater also rebases the maintained Director, Text Router, and
+Gateway fixes from each exact newly loaded vendor image. It records the
+qualified derivative's immutable image ID and matching vendor tag together.
+Before building, it checks whether the vendor Gateway packages or bundled .NET
+framework already meet the maintained security floor and removes a derivative
+when the vendor patch supersedes it. A build or scan failure clears that
+service's stale derivative, keeps the official vendor image available for the
+Steam update, and logs a warning with its evidence directory. Old overlays are
+never carried onto a new vendor build.
+
 ```sh
 python3 scripts/qualify-game-runtime.py .env
 ```

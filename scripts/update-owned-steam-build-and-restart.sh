@@ -361,6 +361,20 @@ if [[ "$auto_qualify" =~ ^(1|true|yes|on)$ ]]; then
   fi
 fi
 
+# Rebase locally maintained control-plane security fixes onto the exact vendor
+# images loaded above. The helper is idempotent for an already-qualified pin,
+# so it can also repair stale or cleared pins on an otherwise-current package.
+unset DUNE_DIRECTOR_IMAGE DUNE_DIRECTOR_IMAGE_ID DUNE_DIRECTOR_VENDOR_TAG \
+  DUNE_TEXT_ROUTER_IMAGE DUNE_TEXT_ROUTER_IMAGE_ID DUNE_TEXT_ROUTER_VENDOR_TAG \
+  DUNE_GATEWAY_IMAGE DUNE_GATEWAY_IMAGE_ID DUNE_GATEWAY_VENDOR_TAG
+./scripts/rebase-control-security-images.sh "$env_file"
+for security_prefix in DUNE_DIRECTOR DUNE_TEXT_ROUTER DUNE_GATEWAY; do
+  for security_suffix in IMAGE IMAGE_ID VENDOR_TAG; do
+    security_key="${security_prefix}_${security_suffix}"
+    export "$security_key=$(env_value "$security_key")"
+  done
+done
+
 printf '\nverifying final Steam/package state\n'
 ./scripts/check-steam-update.sh "$env_file"
 
