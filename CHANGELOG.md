@@ -4,6 +4,32 @@ All notable DASH changes are recorded here. Versions follow Semantic Versioning;
 prereleases are used until the clean-host installation contract has been proven
 by operators outside the development environment.
 
+## [0.1.2] - 2026-12-10
+
+### Fixed
+
+- Route autoscaler map starts through guarded host service control and native
+  post-start hooks.
+- Restrict local backup pruning to timestamped backup sets; preserve live stores.
+- Preserve `.env` symlinks during public-IP updates and load restore-drill image
+  configuration from the selected environment file.
+- Render Gateway identity and bootstrap the selected Dune database for fresh
+  installs; create the required private Admin HMAC/session keys during setup.
+- Read Director and Gateway logs through the Docker API socket when the admin
+  container has no Docker CLI, and repair Infrastructure canary capabilities.
+- Pin compatible Go security dependencies and use vendor image defaults for
+  fresh installations.
+- Invoke systemd-managed scripts through their interpreters on SELinux hosts.
+
+### Security
+
+- Keep restore-drill evidence directories owner-only and use identifier-safe
+  PostgreSQL SQL composition.
+- Retain passing Semgrep and Trivy scans; the admin-ingress derivative build now
+  uses a compatible pinned `x/crypto` and `x/net` pair.
+
+[0.1.2]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.2
+
 ## [0.1.1] - 2026-12-02
 
 ### Security
