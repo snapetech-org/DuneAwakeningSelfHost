@@ -4,6 +4,18 @@ All notable DASH changes are recorded here. Versions follow Semantic Versioning;
 prereleases are used until the clean-host installation contract has been proven
 by operators outside the development environment.
 
+## [0.1.4] - 2026-12-10
+
+### Security
+
+- Update the admin-ingress OpenTelemetry Go module graph to v1.48.0, fixing
+  CVE-2026-128085 and recording candidate-bound Trivy evidence.
+- Keep the repository CodeQL default setup as the single active analysis
+  configuration, and include the merged Dependabot updates for GitHub Actions
+  and Ansible requests.
+
+[0.1.4]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.4
+
 ## [0.1.3] - 2026-12-10
 
 ### Security

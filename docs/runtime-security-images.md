@@ -57,6 +57,23 @@ images. The local checkout scan also found ignored RabbitMQ TLS keys under
 `config/tls/`; these files are excluded from Git and were not added to the
 evidence bundle.
 
+### OpenTelemetry follow-up — 2026-12-10
+
+After v0.1.3 was published, Dependabot reported CVE-2026-128085 in the Caddy
+admin-ingress module graph. The vulnerable OpenTelemetry Go modules were
+updated to v1.48.0, including `otel/sdk`, `otel/sdk/log`, and `otel/trace`.
+The staged admin-ingress candidate is
+`sha256:23cc2081f657f651ee012c36a04d341bbd2b558fc8e7766e568b6ac9445e0f92`.
+Trivy 0.77.0 reported no medium, high, or critical vulnerabilities in the
+candidate and no remaining CVE-2026-128085 matches. The HIGH/CRITICAL and
+MEDIUM+ reports, candidate identity, tag, archive checksum, and evidence
+checksums are retained in
+`security/evidence/otel-cve-2026-128085-2026-12-10/admin-ingress/`.
+
+This is a lab-host build candidate. It has not been approved or promoted to a
+live server; selecting an ingress image still requires the existing operator
+qualification and rollout procedure.
+
 Download the matching `candidate-<component>` and `evidence-<component>`
 artifacts from **one successful job** into the same private directory. Run
 `sha256sum -c SHA256SUMS` before `docker load -i candidate.tar`. The archive
