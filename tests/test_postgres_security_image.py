@@ -3,6 +3,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+CANDIDATE = "snape/dune-postgres:security-17.12-alpine3.24-gosu1.19-go1.27.4-20261114"
 VENDOR = "registry.funcom.com/funcom/self-hosting/igw-postgres:17.4-alpine-fc-13"
 BASE = "postgres@sha256:005c5c37db96c1e6652a79ea31f9886402fba81ac95dc2db897739121dd7f8f2"
 
