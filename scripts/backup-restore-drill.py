@@ -20,7 +20,8 @@ def parser():
     result.add_argument("--source", help="Specific .dump path beneath workspace/backups; newest is selected by default")
     result.add_argument("--receipt-root", help="Receipt directory; defaults to backups/admin-panel/restore-drills")
     result.add_argument("--docker-socket", default=os.environ.get("DUNE_RESTORE_DRILL_DOCKER_SOCKET", os.environ.get("DUNE_RESTART_DOCKER_SOCKET", "/var/run/docker.sock")))
-    result.add_argument("--image", default=os.environ.get("DUNE_RESTORE_DRILL_IMAGE", restore_drill.DEFAULT_IMAGE))
+    result.add_argument("--env-file", default=os.environ.get("ENV_FILE", str(REPO_ROOT / ".env")))
+    result.add_argument("--image", default=None)
     result.add_argument("--max-backup-age-hours", type=float, default=float(os.environ.get("DUNE_RESTORE_DRILL_MAX_BACKUP_AGE_HOURS", "36")))
     result.add_argument("--max-restore-seconds", type=int, default=int(os.environ.get("DUNE_RESTORE_DRILL_MAX_RESTORE_SECONDS", "900")))
     result.add_argument("--readiness-seconds", type=int, default=int(os.environ.get("DUNE_RESTORE_DRILL_READINESS_SECONDS", "120")))
@@ -39,6 +40,18 @@ def parser():
 
 def main(argv=None):
     args = parser().parse_args(argv)
+    env_file = pathlib.Path(args.env_file)
+    if not env_file.is_absolute():
+        env_file = REPO_ROOT / env_file
+    if env_file.exists():
+        for line in env_file.resolve().read_text(encoding="utf-8").splitlines():
+            key, separator, value = line.partition("=")
+            if separator and key == "DUNE_RESTORE_DRILL_IMAGE" and key not in os.environ:
+                value = value.strip()
+                if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                    value = value[1:-1]
+                os.environ[key] = value
+    image = args.image or os.environ.get("DUNE_RESTORE_DRILL_IMAGE", restore_drill.DEFAULT_IMAGE)
     workspace = pathlib.Path(args.workspace).resolve()
     receipt_root = pathlib.Path(args.receipt_root).resolve() if args.receipt_root else workspace / "backups" / "admin-panel" / "restore-drills"
     if args.status:
@@ -52,7 +65,7 @@ def main(argv=None):
             source=args.source,
             receipt_root=receipt_root,
             docker_socket=args.docker_socket,
-            image=args.image,
+            image=image,
             max_backup_age_seconds=max(1.0, args.max_backup_age_hours * 3600),
             max_restore_seconds=max(1, args.max_restore_seconds),
             readiness_seconds=max(5, args.readiness_seconds),

@@ -16,7 +16,7 @@ from secret_env import read_secret_env
 HOST = "postgres"
 PORT = 5432
 ADMIN_DATABASE = "postgres"
-DATABASE = "dune_sb_1_4_0_0"
+DATABASE = os.environ.get("DUNE_GAME_DB_NAME", "dune_sb_1_6_0_0")
 USER = "dune"
 PASSWORD = read_secret_env("POSTGRES_DUNE_PASSWORD")
 if not PASSWORD:

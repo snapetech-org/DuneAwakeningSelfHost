@@ -9,7 +9,7 @@ User=keith
 Group=keith
 WorkingDirectory=/opt/DuneAwakeningSelfHost
 Environment=DUNE_DISCORD_BOT_ENV_FILE=/opt/DuneAwakeningSelfHost/.env
-ExecStart=/opt/DuneAwakeningSelfHost/scripts/discord-bot.py --wait-for-config
+ExecStart=/usr/bin/python3 /opt/DuneAwakeningSelfHost/scripts/discord-bot.py --wait-for-config
 Restart=on-failure
 RestartSec=10
 NoNewPrivileges=true

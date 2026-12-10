@@ -208,6 +208,11 @@ def fallback_container_logs(service, since):
 
 def service_logs(service, since):
     runtime = os.environ.get("CONTAINER_RUNTIME", "docker")
+    if not shutil.which(runtime):
+        try:
+            return socket_service_logs(service, since)
+        except Exception as exc:
+            return "", f"{service} logs unavailable through Docker socket: {exc}"
     result = run(
         [
             runtime,

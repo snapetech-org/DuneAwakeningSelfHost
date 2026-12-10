@@ -13,7 +13,7 @@ Environment=DUNE_DIRECTOR_WATCHDOG_PUBLICATION_FAILURE_THRESHOLD=3
 Environment=DUNE_DIRECTOR_WATCHDOG_RECOVERY_COOLDOWN=300
 Environment=DUNE_DIRECTOR_WATCHDOG_RECOVERY_TIMEOUT=600
 Environment=DUNE_DIRECTOR_WATCHDOG_LOCK_FILE=/tmp/dune-director-watchdog.lock
-ExecStart=/home/keith/Documents/code/DuneAwakeningSelfHost/scripts/director-watchdog.sh /home/keith/Documents/code/DuneAwakeningSelfHost/.env
+ExecStart=/usr/bin/bash /home/keith/Documents/code/DuneAwakeningSelfHost/scripts/director-watchdog.sh /home/keith/Documents/code/DuneAwakeningSelfHost/.env
 Restart=always
 RestartSec=5
 

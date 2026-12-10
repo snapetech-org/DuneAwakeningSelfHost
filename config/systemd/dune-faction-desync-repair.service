@@ -8,5 +8,5 @@ Requires=docker.service
 Type=oneshot
 WorkingDirectory=/opt/DuneAwakeningSelfHost
 EnvironmentFile=/opt/DuneAwakeningSelfHost/.env
-ExecStart=/opt/DuneAwakeningSelfHost/scripts/audit-faction-desync.py --env-file /opt/DuneAwakeningSelfHost/.env --execute --confirm "REPAIR FACTION DESYNC" --required-host kspls0
+ExecStart=/usr/bin/python3 /opt/DuneAwakeningSelfHost/scripts/audit-faction-desync.py --env-file /opt/DuneAwakeningSelfHost/.env --execute --confirm "REPAIR FACTION DESYNC" --required-host kspls0
 TimeoutStartSec=5min

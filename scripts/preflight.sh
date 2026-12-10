@@ -106,8 +106,10 @@ check_fls_environment() {
 check_server_browser_naming() {
   local detail_row="${DUNE_SERVER_DISPLAY_NAME:-}"
   local world_detail_row="${WORLD_NAME:-}"
+  local world_unique_name="${WORLD_UNIQUE_NAME:-}"
   local gateway_registration_row="${PUBLIC_SERVER_NAME:-${WORLD_NAME:-}}"
   local gateway_ini="config/gateway.ini"
+  local gateway_server_name=""
   local gateway_parent_row=""
 
   check_env_value DUNE_SERVER_DISPLAY_NAME
@@ -119,6 +121,11 @@ check_server_browser_naming() {
   if [[ ! -f "$gateway_ini" ]]; then
     fail "$gateway_ini does not exist"
     return
+  fi
+
+  gateway_server_name="$(awk -F= '/^[[:space:]]*ServerName[[:space:]]*=/ { value=$0; sub(/^[^=]*=/, "", value); sub(/^[[:space:]]*/, "", value); sub(/[[:space:]]*$/, "", value); print value }' "$gateway_ini" | tail -n 1)"
+  if [[ -z "$world_unique_name" || "$gateway_server_name" != "$world_unique_name" ]]; then
+    fail "$gateway_ini [OnlineSubsystem].ServerName must match WORLD_UNIQUE_NAME; run scripts/populate-local-env.sh to render the gateway identity"
   fi
 
   gateway_parent_row="$(awk -F= '

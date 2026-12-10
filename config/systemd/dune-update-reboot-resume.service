@@ -11,7 +11,7 @@ Group=keith
 WorkingDirectory=/path/to/DuneAwakeningSelfHost
 Environment=DOCKER_CONFIG=/home/keith/.docker
 Environment=DUNE_UPDATE_REBOOT_HOST=kspls0
-ExecStart=/path/to/DuneAwakeningSelfHost/scripts/update-reboot-resume.sh resume /path/to/DuneAwakeningSelfHost/.env
+ExecStart=/usr/bin/bash /path/to/DuneAwakeningSelfHost/scripts/update-reboot-resume.sh resume /path/to/DuneAwakeningSelfHost/.env
 TimeoutStartSec=45min
 
 [Install]

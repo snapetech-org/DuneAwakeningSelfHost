@@ -1798,7 +1798,6 @@ AUTOSCALER_IDLE_SECONDS_DEFAULT = max(60, min(int(os.environ.get("DUNE_AUTOSCALE
 AUTOSCALER_DEMAND_TTL_SECONDS_DEFAULT = max(60, min(int(os.environ.get("DUNE_AUTOSCALER_DEMAND_TTL_SECONDS", "900")), 86400))
 AUTOSCALER_POLL_SECONDS = max(1, min(int(os.environ.get("DUNE_AUTOSCALER_POLL_SECONDS", "3")), 60))
 AUTOSCALER_RECONCILE_SECONDS = max(AUTOSCALER_POLL_SECONDS, min(int(os.environ.get("DUNE_AUTOSCALER_RECONCILE_SECONDS", "30")), 300))
-AUTOSCALER_FAST_START = env_bool("DUNE_AUTOSCALER_FAST_START", True)
 AUTOSCALER_PROFILES = ("minimum-footprint", "balanced", "adaptive", "full-warm", "custom")
 
 
@@ -2317,7 +2316,6 @@ ENV_KEY_DEFINITIONS = {
     "DUNE_AUTOSCALER_DEMAND_TTL_SECONDS": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Protection window for a demand that has not yet produced an online player."},
     "DUNE_AUTOSCALER_POLL_SECONDS": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Incremental Director-demand scan cadence, bounded to 1–60 seconds."},
     "DUNE_AUTOSCALER_RECONCILE_SECONDS": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Full Docker/player/lifecycle reconciliation cadence, bounded to the demand scan cadence through 300 seconds."},
-    "DUNE_AUTOSCALER_FAST_START": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Uses config-aware guarded starts without repeating global farm maintenance."},
     "DUNE_AUTOSCALER_BALANCED_RETENTION_SECONDS": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Balanced default warm retention seconds."},
     "DUNE_AUTOSCALER_BALANCED_RETENTION_BY_SERVICE": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Comma-separated service=seconds balanced retention overrides."},
     "DUNE_AUTOSCALER_BALANCED_MAX_WARM_MAPS": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Maximum empty/non-demanded dynamic maps retained by balanced LRU; zero is unlimited."},
@@ -4472,7 +4470,6 @@ def autoscaler_public_state(include_inventory=True):
         demandTtlSeconds=state["demandTtlSeconds"],
         pollSeconds=AUTOSCALER_POLL_SECONDS,
         reconcileSeconds=AUTOSCALER_RECONCILE_SECONDS,
-        fastStart=AUTOSCALER_FAST_START,
         defaultMode=AUTOSCALER_DEFAULT_MODE,
         alwaysOnServices=sorted(AUTOSCALER_ALWAYS_ON_SERVICES),
         simulationRequiredServices=sorted(AUTOSCALER_SIMULATION_REQUIRED_SERVICES),
@@ -4666,7 +4663,9 @@ def autoscaler_service_action(service, action):
         container = docker_service_container(service, running=True)
         result = docker_container_action(str(container.get("Id") or ""), "stop", timeout=120)
         return dict(result, service=service, action="stop", postHooks=False)
-    return control_docker_service(service, action, fast_dynamic_start=AUTOSCALER_FAST_START and action == "start")
+    # Dynamic starts use the same host admission and native post-start hooks as
+    # operator starts; never bypass them with a raw Docker container start.
+    return control_docker_service(service, action)
 
 
 def maintenance_restart_is_executing():
@@ -5058,7 +5057,7 @@ def docker_service_logs(service, tail=200, since=None, inventory=None):
     }
 
 
-def control_docker_service(service, action, fast_dynamic_start=False):
+def control_docker_service(service, action):
     service = str(service or "").strip()
     action = str(action or "").strip().lower()
     if not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", service):
@@ -5075,8 +5074,6 @@ def control_docker_service(service, action, fast_dynamic_start=False):
         raise PermissionError("stateful service control is disabled; set DUNE_ADMIN_STATEFUL_SERVICE_CONTROL_ENABLED=true")
     if not SERVICE_CONTROL_ENABLED:
         raise PermissionError("service control is disabled")
-    if fast_dynamic_start:
-        raise PermissionError("manual recovery requires normal post-start hooks")
     result = host_service_control.control(
         os.environ.get("DUNE_RESTART_API_SOCKET", "/run/dune-restart-api.sock"), service, action,
     )
@@ -22381,6 +22378,10 @@ async function infrastructure(serial=loadSerial){
   document.getElementById('infraLoadTableBtn')?.addEventListener('click', e => runAction(e.currentTarget, 'Loading...', loadInfrastructureTable));
   if (services.length) loadInfrastructureLogs().catch(error => { document.getElementById('infraLogsResult').textContent = error.message; });
 }
+function capabilityAllowed(data, capability){
+  const capabilities = new Set((data.principal || {}).capabilities || []);
+  return capabilities.has('*') || capabilities.has(capability);
+}
 function mountInfrastructurePublicIpCanary(data){
   const page = document.querySelector('#view .pageStack');
   if (!page) return;
@@ -22389,7 +22390,7 @@ function mountInfrastructurePublicIpCanary(data){
   const checks = latest.checks || {};
   const failed = Object.entries(checks).filter(([,value])=>!value).map(([name])=>name);
   const html = `<div class="panelBand" id="infraPublicIpCanary">
-    <div class="sectionHeader"><div><h2>Public-IP Repair Proof</h2><p class="muted">Runs the real address rewrite, RabbitMQ certificate SAN rotation, guarded farm-restart handoff and retry, and timer installer against disposable files and fake service-control commands. It never opens the live environment, TLS directory, monitor state, Docker lifecycle, or network.</p></div><div class="toolbar"><span class="pill ${data.enabled?'ok':'bad'}">monitor ${data.enabled?'enabled':'disabled'}</span><span class="pill ${data.armed?'ok':'warn'}">${data.armed?'armed':'dry-run'}</span><span class="pill ${data.currentReady?'ok':'warn'}">proof ${data.currentReady?'current':'required'}</span><button id="infraPublicIpCanaryBtn" class="primary" ${data.enabled && can('infrastructure.write')?'':'disabled'}>Run isolated repair canary</button></div></div>
+    <div class="sectionHeader"><div><h2>Public-IP Repair Proof</h2><p class="muted">Runs the real address rewrite, RabbitMQ certificate SAN rotation, guarded farm-restart handoff and retry, and timer installer against disposable files and fake service-control commands. It never opens the live environment, TLS directory, monitor state, Docker lifecycle, or network.</p></div><div class="toolbar"><span class="pill ${data.enabled?'ok':'bad'}">monitor ${data.enabled?'enabled':'disabled'}</span><span class="pill ${data.armed?'ok':'warn'}">${data.armed?'armed':'dry-run'}</span><span class="pill ${data.currentReady?'ok':'warn'}">proof ${data.currentReady?'current':'required'}</span><button id="infraPublicIpCanaryBtn" class="primary" ${data.enabled && capabilityAllowed(data, 'infrastructure.write')?'':'disabled'}>Run isolated repair canary</button></div></div>
     <div class="metricGrid">${metric('Checks passed', Object.values(checks).filter(Boolean).length, data.currentReady?'ok':'warn')}${metric('Checks total', Object.keys(checks).length)}${metric('Receipt age', verification.ageSeconds == null?'—':fmtDuration(Number(verification.ageSeconds)*1000))}${metric('Execution', latest.durationMs == null?'—':fmtDuration(latest.durationMs))}</div>
     <p class="muted">The signed receipt is current only while every bound implementation input is unchanged and the receipt is younger than ${esc(data.maxAgeSeconds || 0)} seconds. Arming the live timer remains a separate, hostname-gated operator action.</p>
     <pre id="infraPublicIpCanaryResult">${esc(JSON.stringify({currentReady:data.currentReady,armed:data.armed,latest:{id:latest.id,completedAt:latest.completedAt,ready:latest.ready,receiptSha256:latest.receiptSha256,failedChecks:failed,evidence:latest.evidence,isolation:latest.isolation,verification}},null,2))}</pre>
@@ -22422,7 +22423,7 @@ function mountInfrastructureCanaryAutopilot(data){
   const history = (data.history || []).slice(0,50).map(row=>({completedAt:row.completedAt,target:row.target,trigger:row.trigger,ready:row.ready,receipt:row.receiptId||'',error:row.error||''}));
   const healthy = data.enabled && data.ok && data.running && Number(summary.due||0)===0;
   const html = `<div class="panelBand" id="infraCanaryAutopilot">
-    <div class="sectionHeader"><div><h2>Isolated Proof Autopilot</h2><p class="muted">Keeps Community, Creator/Modding, and public-IP signed lifecycle proofs current before expiry or immediately after their bound inputs change. Runs are serialized and repeated failures use bounded exponential backoff.</p></div><div class="toolbar"><span class="pill ${data.enabled?'ok':'warn'}">${data.enabled?'enabled':'disabled'}</span><span class="pill ${data.running?'ok':'bad'}">worker ${data.running?'running':'stopped'}</span><span class="pill ${healthy?'ok':Number(summary.due||0)?'warn':'bad'}">${esc(summary.current||0)}/${esc(summary.targets||0)} current</span><span class="pill ${Number(summary.backoff||0)?'warn':'ok'}">${esc(summary.backoff||0)} backoff</span><button id="infraCanaryAutopilotBtn" class="primary" ${data.enabled && can('infrastructure.write')?'':'disabled'}>Run all isolated proofs now</button></div></div>
+    <div class="sectionHeader"><div><h2>Isolated Proof Autopilot</h2><p class="muted">Keeps Community, Creator/Modding, and public-IP signed lifecycle proofs current before expiry or immediately after their bound inputs change. Runs are serialized and repeated failures use bounded exponential backoff.</p></div><div class="toolbar"><span class="pill ${data.enabled?'ok':'warn'}">${data.enabled?'enabled':'disabled'}</span><span class="pill ${data.running?'ok':'bad'}">worker ${data.running?'running':'stopped'}</span><span class="pill ${healthy?'ok':Number(summary.due||0)?'warn':'bad'}">${esc(summary.current||0)}/${esc(summary.targets||0)} current</span><span class="pill ${Number(summary.backoff||0)?'warn':'ok'}">${esc(summary.backoff||0)} backoff</span><button id="infraCanaryAutopilotBtn" class="primary" ${data.enabled && capabilityAllowed(data, 'infrastructure.write')?'':'disabled'}>Run all isolated proofs now</button></div></div>
     <p class="muted">This control never opens the game database, changes player data, invokes map lifecycle, calls an external provider, or touches a client machine. Signed receipts remain the readiness authority; this scheduler stores only retry and attempt history.</p>
     <div class="metricGrid">${metric('Current proofs', `${summary.current||0}/${summary.targets||0}`, healthy?'ok':'warn')}${metric('Due', summary.due||0, Number(summary.due||0)?'warn':'ok')}${metric('Runnable now', summary.runnable||0)}${metric('Poll cadence', fmtRuntimeSeconds(data.pollSeconds||0))}${metric('Refresh lead', fmtRuntimeSeconds(data.refreshBeforeSeconds||0))}${metric('Attempts', data.attemptsTotal||0)}</div>
     ${table(rows)}

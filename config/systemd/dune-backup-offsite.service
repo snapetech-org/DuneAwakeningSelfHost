@@ -7,4 +7,4 @@ After=network-online.target docker.service
 Type=oneshot
 WorkingDirectory=/path/to/DuneAwakeningSelfHost
 Environment=DUNE_BACKUP_REMOTE_ENV=/path/to/DuneAwakeningSelfHost/examples/backup/rclone-offsite.env
-ExecStart=/path/to/DuneAwakeningSelfHost/scripts/backup-offsite.sh /path/to/DuneAwakeningSelfHost/.env
+ExecStart=/usr/bin/bash /path/to/DuneAwakeningSelfHost/scripts/backup-offsite.sh /path/to/DuneAwakeningSelfHost/.env

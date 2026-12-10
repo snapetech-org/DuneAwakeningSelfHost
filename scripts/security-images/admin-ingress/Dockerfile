@@ -5,6 +5,8 @@ FROM ${GO_BUILDER_IMAGE} AS builder
 
 ARG CADDY_VERSION=v2.11.9
 ARG CADDY_GEOLOCATION_VERSION=v1.0.3
+ARG GO_X_CRYPTO_VERSION=v0.61.0
+ARG GO_X_NET_VERSION=v0.64.0
 
 RUN apk add --no-cache git
 WORKDIR /src
@@ -12,13 +14,12 @@ COPY caddy-main.go /src/main.go
 RUN go mod init caddy \
     && go get "github.com/caddyserver/caddy/v2@${CADDY_VERSION}" \
         "github.com/porech/caddy-maxmind-geolocation@${CADDY_GEOLOCATION_VERSION}" \
-    && go get golang.org/x/crypto@latest \
-        golang.org/x/net@v0.62.0 \
+    && go get "golang.org/x/crypto@${GO_X_CRYPTO_VERSION}" \
+        "golang.org/x/net@${GO_X_NET_VERSION}" \
         golang.org/x/text@latest \
         google.golang.org/grpc@latest \
     && go mod edit -replace=github.com/go-jose/go-jose/v3=github.com/snapetech-org/go-jose-v3/v3@v3.0.6-snape.1 \
     && go get github.com/go-jose/go-jose/v4@v4.1.6 \
-    && go get -u golang.org/x/net \
     && go mod tidy \
     && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /usr/bin/caddy .
 

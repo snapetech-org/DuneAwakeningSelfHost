@@ -9,7 +9,7 @@ WorkingDirectory=/opt/DuneAwakeningSelfHost
 RuntimeDirectory=dune-lan-reflection
 RuntimeDirectoryMode=0700
 RuntimeDirectoryPreserve=yes
-ExecStart=/opt/DuneAwakeningSelfHost/scripts/setup-lan-reflection.sh /opt/DuneAwakeningSelfHost/.env --seed-changed-neighbors
+ExecStart=/usr/bin/bash /opt/DuneAwakeningSelfHost/scripts/setup-lan-reflection.sh /opt/DuneAwakeningSelfHost/.env --seed-changed-neighbors
 
 [Install]
 WantedBy=multi-user.target

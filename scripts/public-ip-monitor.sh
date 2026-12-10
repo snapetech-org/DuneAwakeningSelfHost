@@ -29,6 +29,8 @@ valid_ipv4() {
 
 write_file_value() {
   local file="$1" key="$2" value="$3" tmp
+  file="$(readlink -f -- "$file")"
+  [[ -n "$file" && -f "$file" ]] || { printf 'env file does not resolve to a regular file\n' >&2; return 1; }
   tmp="$(mktemp "$(dirname "$file")/.public-ip-env.XXXXXX")"
   awk -F= -v key="$key" -v value="$value" '
     BEGIN { found=0 }

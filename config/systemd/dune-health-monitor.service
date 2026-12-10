@@ -14,7 +14,7 @@ Environment=MAIL_SERVICE=dune-health-monitor
 Environment=MAIL_LOG_TAG=dune-health-monitor
 Environment=DOCKER_HOST=unix:///var/run/docker.sock
 WorkingDirectory=/opt/DuneAwakeningSelfHost
-ExecStart=/opt/DuneAwakeningSelfHost/scripts/dune-health-monitor.sh /opt/DuneAwakeningSelfHost/.env
+ExecStart=/usr/bin/bash /opt/DuneAwakeningSelfHost/scripts/dune-health-monitor.sh /opt/DuneAwakeningSelfHost/.env
 TimeoutStartSec=5min
 PrivateTmp=true
 ProtectSystem=strict

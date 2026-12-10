@@ -25,7 +25,7 @@ Environment=DUNE_WATCH_CONTROL_PLANE_REPAIR_INTERVAL=300
 Environment=DUNE_WATCH_DEGRADED_CONFIRMATIONS=2
 Environment=DUNE_WATCH_REQUIRED_READY_PARTITIONS=1,2
 Environment=DOCKER_CONFIG=/home/keith/.docker
-ExecStart=/home/keith/Documents/code/DuneAwakeningSelfHost/scripts/watch-maps.sh /home/keith/Documents/code/DuneAwakeningSelfHost/.env
+ExecStart=/usr/bin/bash /home/keith/Documents/code/DuneAwakeningSelfHost/scripts/watch-maps.sh /home/keith/Documents/code/DuneAwakeningSelfHost/.env
 Restart=always
 RestartSec=10
 

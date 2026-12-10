@@ -11,4 +11,4 @@ Group=dune
 WorkingDirectory=/home/keith/Documents/code/DuneAwakeningSelfHost
 Environment=DUNE_REPLICA_SNAPSHOT_KEEP_HOURS=48
 Environment=DUNE_REPLICA_SNAPSHOT_ROOT=/home/keith/Documents/code/DuneAwakeningSelfHost/backups/replica-snapshots
-ExecStart=/home/keith/Documents/code/DuneAwakeningSelfHost/scripts/replica-snapshot.sh /home/keith/Documents/code/DuneAwakeningSelfHost/.env
+ExecStart=/usr/bin/bash /home/keith/Documents/code/DuneAwakeningSelfHost/scripts/replica-snapshot.sh /home/keith/Documents/code/DuneAwakeningSelfHost/.env

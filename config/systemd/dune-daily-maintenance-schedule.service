@@ -17,4 +17,4 @@ Environment=DUNE_HOTFIX_UPDATE_LOCK_FILE=/var/lib/dune-hotfix-auto-update/dune-h
 Environment=DUNE_ENV_FILE=/path/to/DuneAwakeningSelfHost/.env
 Environment=DUNE_DAILY_RESTART_UPDATE_POLICY=current
 Environment=DUNE_DAILY_RESTART_GUARDED=true
-ExecStart=/path/to/DuneAwakeningSelfHost/scripts/schedule-daily-maintenance.sh
+ExecStart=/usr/bin/bash /path/to/DuneAwakeningSelfHost/scripts/schedule-daily-maintenance.sh

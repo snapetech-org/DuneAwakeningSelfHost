@@ -209,6 +209,23 @@ The examples intentionally use placeholder destinations. Configure credentials w
 
 Do not put cloud tokens, SSH private keys, restic passwords, or provider credentials in this repo.
 
+### SELinux-enforcing hosts
+
+The shipped systemd units invoke repository scripts through `/usr/bin/bash` or
+`/usr/bin/python3`, so a script labeled `var_t` does not need to be executed
+directly by systemd. If the offsite service uses rsync and SELinux still denies
+its read of the backup tree, install a local SELinux policy that grants the
+service's domain read access to that tree. The broad workaround reported for
+Fedora/RHEL is a drop-in for this service only:
+
+```ini
+[Service]
+SELinuxContext=system_u:system_r:unconfined_service_t:s0
+```
+
+That workaround removes confinement from the backup job. Prefer a narrow local
+policy when the host's SELinux policy tooling is available.
+
 ## Remote Postgres Replica
 
 For a hot standby on another LAN host:

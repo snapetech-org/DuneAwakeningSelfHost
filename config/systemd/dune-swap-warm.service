@@ -11,7 +11,7 @@ WorkingDirectory=/home/keith/Documents/code/DuneAwakeningSelfHost
 Environment=DUNE_SWAP_WARM_RETENTION_SECONDS=120
 Environment=DUNE_SWAP_WARM_HIGH_MIB=256
 Environment=DUNE_SWAP_WARM_POLL_SECONDS=10
-ExecStart=/home/keith/Documents/code/DuneAwakeningSelfHost/scripts/swap-warm-daemon.sh /home/keith/Documents/code/DuneAwakeningSelfHost/.env
+ExecStart=/usr/bin/bash /home/keith/Documents/code/DuneAwakeningSelfHost/scripts/swap-warm-daemon.sh /home/keith/Documents/code/DuneAwakeningSelfHost/.env
 Restart=always
 RestartSec=10
 

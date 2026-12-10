@@ -169,9 +169,8 @@ fi
 
 if [[ "$keep_local_days" =~ ^[0-9]+$ && "$keep_local_days" -gt 0 ]]; then
   log "pruning local backup directories older than ${keep_local_days} days"
-  find backups -mindepth 1 -maxdepth 1 -type d \
-    ! -name admin-panel \
-    ! -name offsite-logs \
+  find backups -regextype posix-extended -mindepth 1 -maxdepth 1 -type d \
+    -regex 'backups/[0-9]{8}T[0-9]{6}Z' \
     -mtime +"$keep_local_days" \
     -print -exec rm -rf {} + 2>&1 | tee -a "$log_file"
 fi

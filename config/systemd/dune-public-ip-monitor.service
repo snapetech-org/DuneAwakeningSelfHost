@@ -9,5 +9,5 @@ Type=oneshot
 User=DUNE_SERVICE_USER_PLACEHOLDER
 Group=DUNE_SERVICE_GROUP_PLACEHOLDER
 WorkingDirectory=/opt/DuneAwakeningSelfHost
-ExecStart=/opt/DuneAwakeningSelfHost/scripts/public-ip-monitor.sh /opt/DuneAwakeningSelfHost/.env check
+ExecStart=/usr/bin/bash /opt/DuneAwakeningSelfHost/scripts/public-ip-monitor.sh /opt/DuneAwakeningSelfHost/.env check
 TimeoutStartSec=1800

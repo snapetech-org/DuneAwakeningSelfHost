@@ -17,5 +17,5 @@ Environment=DUNE_TARGET_AUDIT_PATCH_PROBE_SERVICES=all
 Environment=DUNE_TARGET_AUDIT_PATCH_PROBE_EXCLUDE_SERVICES=survival
 Environment=DUNE_RECONCILE_EXCLUDE_SERVICES=survival
 Environment=DUNE_RECONCILE_FAIL_ON_DRIFT=true
-ExecStart=/opt/DuneAwakeningSelfHost/scripts/target-safety-guard.sh /opt/DuneAwakeningSelfHost/.env
+ExecStart=/usr/bin/bash /opt/DuneAwakeningSelfHost/scripts/target-safety-guard.sh /opt/DuneAwakeningSelfHost/.env
 TimeoutStartSec=60min

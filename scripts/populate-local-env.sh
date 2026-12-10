@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-env_file="${1:-.env}"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+env_file="${1:-$repo_root/.env}"
+[[ "$env_file" == /* ]] || env_file="$PWD/$env_file"
+cd "$repo_root"
 tls_dir="config/tls/rabbitmq"
 
 if [[ -f "$env_file" ]]; then
@@ -21,6 +24,19 @@ else
     --set RMQ_HTTP_TOKEN_AUTH_SECRET "$rmq_secret" \
     --set WORLD_UNIQUE_NAME "sh-example-$world_suffix"
 fi
+
+mkdir -p config/secrets
+chmod 700 config/secrets
+for secret in desired-state-hmac change-intelligence-hmac feature-readiness-history-hmac credential-lifecycle-hmac admin-session; do
+  secret_file="config/secrets/${secret}.secret"
+  if [[ ! -s "$secret_file" ]]; then
+    command -v openssl >/dev/null 2>&1 || { printf 'openssl is required to generate %s\n' "$secret_file" >&2; exit 1; }
+    openssl rand -hex 32 > "$secret_file"
+    chmod 600 "$secret_file"
+  fi
+done
+
+python3 ./scripts/render-gateway-ini.py "$env_file"
 
 mkdir -p "$tls_dir"
 

@@ -11,7 +11,7 @@ Group=dash
 SupplementaryGroups=docker
 WorkingDirectory=/path/to/DuneAwakeningSelfHost
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/path/to/DuneAwakeningSelfHost/scripts/rabbitmq-restore-drill.py --workspace /path/to/DuneAwakeningSelfHost --host-workspace /path/to/DuneAwakeningSelfHost --image @RABBITMQ_IMAGE@
+ExecStart=/usr/bin/python3 /path/to/DuneAwakeningSelfHost/scripts/rabbitmq-restore-drill.py --workspace /path/to/DuneAwakeningSelfHost --host-workspace /path/to/DuneAwakeningSelfHost --image @RABBITMQ_IMAGE@
 TimeoutStartSec=20min
 UMask=0077
 NoNewPrivileges=true
