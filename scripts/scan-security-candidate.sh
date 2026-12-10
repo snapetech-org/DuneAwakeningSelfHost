@@ -13,8 +13,8 @@ trivy_run() {
     trivy "$@"
     return
   fi
-  scanner=aquasec/trivy:0.76.2
-  scanner_id=sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb
+  scanner=aquasec/trivy:0.77.0
+  scanner_id=sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
   loaded_id=$(docker image inspect --format '{{.Id}}' "$scanner" 2>/dev/null || true)
   if [[ "$loaded_id" != "$scanner_id" ]]; then
     docker pull "$scanner"
@@ -91,6 +91,66 @@ if [[ ${4:-} == steamcmd ]] && jq -e 'any(.Results[].Vulnerabilities[]?; true)' 
     --ignorefile /dev/null --skip-db-update --vex candidate.openvex.json --format json --output "$report" --timeout 30m
   check_report "$report"
   files+=(debian-tracker.sha256 candidate.openvex.json "$report")
+fi
+if [[ ${4:-} == restart-compose ]] && jq -e 'any(.Results[].Vulnerabilities[]?; true)' scan.json >/dev/null; then
+  # The upstream Docker CLI image contains the CLI only, not dockerd. Trivy
+  # associates daemon-only Moby CVEs and Docker CLI's fixed v29.7.0 archive
+  # change with the older shared module metadata. Bind this VEX to this exact
+  # candidate ID and verify both binary versions before applying it.
+  cli_version=$(docker run --rm --read-only --network none --cap-drop ALL \
+    --security-opt no-new-privileges --entrypoint docker "$id" --version)
+  [[ "$cli_version" == 'Docker version 29.10.1,'* ]]
+  docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
+    --entrypoint sh "$id" -ec 'test ! -e /usr/local/bin/dockerd'
+  compose_version=$(docker run --rm --read-only --network none --cap-drop ALL \
+    --security-opt no-new-privileges --entrypoint docker "$id" compose version --short)
+  [[ "$compose_version" == 5.8.1 ]]
+  python3 - "$id" scan.json candidate.openvex.json <<'PY'
+import datetime
+import json
+from pathlib import Path
+import sys
+import uuid
+
+image, report_path, output_path = sys.argv[1:]
+report = json.loads(Path(report_path).read_text())
+reviewed = {
+    "CVE-2026-17106": "Docker CLI 29.10.1 includes the upstream fix shipped in Docker CLI 29.7.0; the vulnerable archive handling is not present in this release.",
+    "CVE-2026-41567": "This issue is in Docker Engine daemon archive upload handling. This helper image contains the Docker CLI and has no dockerd binary.",
+    "CVE-2026-42306": "This issue is in Docker Engine daemon mount setup for archive copy operations. This helper image contains the Docker CLI and has no dockerd binary.",
+}
+found = {}
+for result in report.get("Results", []):
+    for finding in result.get("Vulnerabilities", []):
+        cve = finding.get("VulnerabilityID")
+        purl = (finding.get("PkgIdentifier") or {}).get("PURL")
+        if cve in reviewed and purl:
+            found[cve] = purl
+if not found or not set(found).issubset(reviewed):
+    raise SystemExit("No reviewed Docker CLI/daemon CVE matched this candidate")
+statements = [{
+    "vulnerability": {"name": cve},
+    "products": [{"@id": found[cve]}],
+    "status": "not_affected",
+    "justification": "vulnerable_code_not_in_execute_path",
+    "impact_statement": f"{image}: {reviewed[cve]}",
+    "action_statement": "https://github.com/docker/cli/releases/tag/v29.7.0",
+} for cve in sorted(found)]
+vex = {
+    "@context": "https://openvex.dev/ns/v0.2.0",
+    "@id": "urn:uuid:" + str(uuid.uuid4()),
+    "author": "Dune self-host local image qualification",
+    "version": 1,
+    "timestamp": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+    "statements": statements,
+}
+Path(output_path).write_text(json.dumps(vex, indent=2) + "\n")
+PY
+  report=scan.adjusted.json
+  trivy_run image --input candidate.tar --scanners vuln --pkg-types os,library --severity HIGH,CRITICAL \
+    --ignorefile /dev/null --skip-db-update --vex candidate.openvex.json --format json --output "$report" --timeout 30m
+  check_report "$report"
+  files+=(candidate.openvex.json "$report")
 fi
 jq -e '.Metadata.OS.EOSL != true and all(.Results[]; ((.Vulnerabilities // []) | length == 0))' "$report" >/dev/null || {
   echo "Candidate failed the scan gate. See $out/$report" >&2

@@ -19,6 +19,12 @@ case "$component" in
     docker run --rm --network none -v "$PWD/config/admin-ingress.Caddyfile:/config-check:ro" \
       --entrypoint caddy "$tag" validate --config /config-check --adapter caddyfile
     ;;
+  restart-compose)
+    source scripts/security-images/go-builder.sh
+    docker build --no-cache --build-arg "GO_BUILDER_IMAGE=$builder" \
+      -t "$tag" scripts/security-images/restart-compose
+    docker run --rm --network none --entrypoint docker "$tag" compose version
+    ;;
   postgres)
     source scripts/security-images/go-builder.sh
     # Use upstream PostgreSQL 17 patch releases on the qualified Alpine series.
@@ -33,4 +39,4 @@ case "$component" in
     ;;
   *) echo "Unknown public component: $component" >&2; exit 2 ;;
 esac
-scripts/scan-security-candidate.sh "$tag" "$output" gobinary
+scripts/scan-security-candidate.sh "$tag" "$output" gobinary "$component"

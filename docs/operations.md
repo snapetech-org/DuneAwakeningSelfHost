@@ -7,7 +7,7 @@ Fresh installs use Funcom's vendor PostgreSQL image by default. Set
 is available on the host. The derivative uses the pinned official PostgreSQL
 17.12 / Alpine 3.24 AMD64
 base `sha256:005c5c37db96c1e6652a79ea31f9886402fba81ac95dc2db897739121dd7f8f2`,
-rebuilds the bundled `gosu` 1.19 binary with Go 1.27.4 from pinned source, and
+rebuilds the bundled `gosu` 1.19 binary with Go 1.27.5 from pinned source, and
 adds Python 3 for the healthcheck. The scheduled `postgres` derivative tracks
 the current 17.x patch and refreshes Alpine libraries. The historical recipe is
 `scripts/build-postgres-security-image.sh`. Before changing either pin, require a zero HIGH/CRITICAL

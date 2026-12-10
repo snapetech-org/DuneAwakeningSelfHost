@@ -16,6 +16,7 @@ on:
       - scripts/build-postgres-exporter-security.sh
       - scripts/scan-security-candidate.sh
       - scripts/security-images/admin-ingress/**
+      - scripts/security-images/restart-compose/**
       - scripts/security-images/cadvisor-builder.Dockerfile
       - scripts/security-images/go-builder.sh
       - images/postgres-security/Dockerfile
@@ -35,14 +36,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: [postgres, admin-ingress, prometheus, node-exporter, postgres-exporter, cadvisor]
+        component: [postgres, admin-ingress, restart-compose, prometheus, node-exporter, postgres-exporter, cadvisor]
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
           persist-credentials: false
       - uses: aquasecurity/setup-trivy@e07451d2e059ed86c2870430ea286b3a9e0bf241
         with:
-          version: v0.76.2
+          version: v0.77.0
           token: ${{ github.token }}
       - name: Build, smoke-test and scan
         env:
@@ -57,7 +58,9 @@ jobs:
             ${{ runner.temp }}/candidate/candidate.id
             ${{ runner.temp }}/candidate/candidate.tag
             ${{ runner.temp }}/candidate/build/dependency.patch
+            ${{ runner.temp }}/candidate/candidate.openvex.json
             ${{ runner.temp }}/candidate/scan.json
+            ${{ runner.temp }}/candidate/scan.adjusted.json
             ${{ runner.temp }}/candidate/SHA256SUMS
           retention-days: 7
       - name: Retain passing image for operator qualification

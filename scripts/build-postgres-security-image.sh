@@ -3,9 +3,9 @@ set -euo pipefail
 
 base_image="${BASE_IMAGE:-postgres@sha256:005c5c37db96c1e6652a79ea31f9886402fba81ac95dc2db897739121dd7f8f2}"
 expected_base_id="${EXPECTED_BASE_IMAGE_ID:-sha256:005c5c37db96c1e6652a79ea31f9886402fba81ac95dc2db897739121dd7f8f2}"
-go_builder_image="${GO_BUILDER_IMAGE:-golang:1.27.4-alpine3.24@sha256:ea30e25680a5470bac02b08bb0e0a735fb75bd0ab7d431b9b95ee0abef362586}"
-expected_go_builder_id="${EXPECTED_GO_BUILDER_ID:-sha256:ea30e25680a5470bac02b08bb0e0a735fb75bd0ab7d431b9b95ee0abef362586}"
-candidate_image="${CANDIDATE_IMAGE:-snape/dune-postgres:security-17.12-alpine3.24-gosu1.19-go1.27.4-20261114}"
+go_builder_image="${GO_BUILDER_IMAGE:-golang:1.27.5-alpine3.24@sha256:36cfc34f83827376c65008785f9be4be7928cfc9ac6c211f891b5380c15e4f5c}"
+expected_go_builder_id="${EXPECTED_GO_BUILDER_ID:-sha256:36cfc34f83827376c65008785f9be4be7928cfc9ac6c211f891b5380c15e4f5c}"
+candidate_image="${CANDIDATE_IMAGE:-snape/dune-postgres:security-17.12-alpine3.24-gosu1.19-go1.27.5-20261210}"
 expected_version="${EXPECTED_POSTGRES_VERSION:-17.12}"
 gosu_commit="${GOSU_COMMIT:-6456aaa0f3c854d199d0f037f068eb97515b7513}"
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,7 +26,7 @@ actual_go_builder_id="$(docker image inspect "$go_builder_image" --format '{{.Id
 docker build --no-cache --platform linux/amd64 \
   --build-arg "BASE_IMAGE=$base_image" \
   --build-arg "GO_BUILDER_IMAGE=$go_builder_image" \
-  --build-arg "EXPECTED_GO_VERSION=${EXPECTED_GO_VERSION:-go1.27.4}" \
+  --build-arg "EXPECTED_GO_VERSION=${EXPECTED_GO_VERSION:-go1.27.5}" \
   --build-arg "GOSU_COMMIT=$gosu_commit" \
   --build-arg "EXPECTED_POSTGRES_VERSION=$expected_version" \
   --file "$repo_root/images/postgres-security/Dockerfile" \

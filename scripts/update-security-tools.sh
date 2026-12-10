@@ -26,9 +26,9 @@ if command -v trivy >/dev/null 2>&1; then
 elif command -v docker >/dev/null 2>&1; then
   cache_dir="${TRIVY_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/trivy}"
   mkdir -p "$cache_dir"
-  docker pull aquasec/trivy:latest
+  docker pull aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
   docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e TRIVY_CACHE_DIR=/cache \
-    -v "$cache_dir:/cache" aquasec/trivy:latest image --download-db-only
+    -v "$cache_dir:/cache" aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 image --download-db-only
 else
   echo "Trivy is not installed; install it with your platform package manager to refresh its database." >&2
 fi

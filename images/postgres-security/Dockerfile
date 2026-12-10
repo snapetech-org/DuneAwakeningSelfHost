@@ -1,5 +1,5 @@
 ARG BASE_IMAGE
-ARG GO_BUILDER_IMAGE=golang:1.27.4-alpine3.24@sha256:ea30e25680a5470bac02b08bb0e0a735fb75bd0ab7d431b9b95ee0abef362586
+ARG GO_BUILDER_IMAGE=golang:1.27.5-alpine3.24@sha256:36cfc34f83827376c65008785f9be4be7928cfc9ac6c211f891b5380c15e4f5c
 FROM ${GO_BUILDER_IMAGE} AS gosu-build
 ARG GOSU_COMMIT=6456aaa0f3c854d199d0f037f068eb97515b7513
 RUN apk add --no-cache git \
@@ -16,7 +16,7 @@ RUN apk add --no-cache git \
 
 FROM ${BASE_IMAGE}
 ARG EXPECTED_POSTGRES_VERSION=17.12
-ARG EXPECTED_GO_VERSION=go1.27.4
+ARG EXPECTED_GO_VERSION=go1.27.5
 COPY --from=gosu-build /out/gosu /usr/local/bin/gosu
 RUN test -f /etc/alpine-release \
  && grep -q '^3\.24\.' /etc/alpine-release \

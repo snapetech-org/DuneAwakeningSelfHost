@@ -116,7 +116,8 @@ trivy_run() {
     return 0
   fi
   local scanner_list
-  scanner_list="$(IFS=,; echo "${scanners[*]}")"
+  scanner_list=$(printf '%s,' "${scanners[@]}")
+  scanner_list=${scanner_list%,}
   args+=(fs --scanners "$scanner_list" --timeout "${TRIVY_TIMEOUT:-20m}" --severity HIGH,CRITICAL --ignore-unfixed --exit-code "${TRIVY_EXIT_CODE:-0}")
   for dir in .git node_modules vendor target dist build coverage .venv backups captures data/server-saved scripts/map-asset-index/target; do args+=(--skip-dirs "$dir"); done
   if (( ci_mode )); then args+=(--config= --ignorefile= --secret-config=); fi
@@ -126,7 +127,7 @@ trivy_run() {
   if command -v trivy >/dev/null 2>&1; then
     trivy "${args[@]}" .
   elif command -v docker >/dev/null 2>&1; then
-    local image="aquasec/trivy:latest"
+    local image="aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
     local cache_dir="${TRIVY_CACHE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/trivy}"
     mkdir -p "$cache_dir"
     if ! docker image inspect "$image" >/dev/null 2>&1; then

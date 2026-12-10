@@ -27,8 +27,8 @@ IMAGE_DIR = ROOT / "images" / "game-security"
 sys.path.insert(0, str(ROOT / "admin"))
 import runtime_security
 
-TRIVY_IMAGE = "aquasec/trivy:0.76.2"
-TRIVY_ID = "sha256:8f6bb947dbc528902e11f2f5be52f7b519f6a39d5d148f41166f2040499768fb"
+TRIVY_IMAGE = "aquasec/trivy:0.77.0"
+TRIVY_ID = "sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36"
 SITE = "home/dune/server/Engine/Binaries/ThirdParty/Python3/Linux/lib/python3.9/site-packages/"
 ALLOWED = re.compile(r"^(?:setuptools(?:/|-)|_distutils_hack/|pkg_resources/|distutils-precedence\.pth$)")
 SERVER = "home/dune/server/"

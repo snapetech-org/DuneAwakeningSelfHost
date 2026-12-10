@@ -1,0 +1,56 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+    open-pull-requests-limit: 10
+
+  - package-ecosystem: docker
+    # Explicit cooldown is unsupported for Docker and GitHub Actions.
+    directories:
+      - /
+      - /images/*
+      - /scripts
+      - /scripts/security-images/*
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+    open-pull-requests-limit: 10
+    groups:
+      container-images:
+        patterns:
+          - "*"
+
+  - package-ecosystem: gomod
+    directory: /scripts/security-images/admin-ingress
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 1
+
+  - package-ecosystem: cargo
+    directory: /scripts/map-asset-index
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 1
+
+  - package-ecosystem: pip
+    directory: /packaging/ansible
+    schedule:
+      interval: weekly
+      day: monday
+      time: "08:00"
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 1

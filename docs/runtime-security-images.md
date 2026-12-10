@@ -23,6 +23,39 @@ scripts/build-public-security-image.sh postgres /path/to/new-output-directory
 | `postgres-exporter` | Pinned source and upstream short test suite | `DUNE_METRICS_POSTGRES_EXPORTER_IMAGE` |
 | `cadvisor` | Pinned source and base, native libpfm build, refreshed Alpine packages and model/metrics tests | `DUNE_METRICS_CADVISOR_IMAGE` |
 | `admin-ingress` | Caddy 2.11.9 with its MaxMind module and patched Go dependencies. Validate the repository Caddyfile. | `DUNE_ADMIN_INGRESS_IMAGE` |
+| `restart-compose` | Docker CLI 29.10.1 with Compose 5.8.1 rebuilt from a fixed source commit and `golang.org/x/net` 0.65.0. | `DUNE_RESTART_COMPOSE_IMAGE` |
+
+### CVE sweep — 2026-12-10
+
+The sweep used Trivy 0.77.0 and its current vulnerability database. It updated
+the Go build toolchain from 1.27.4 to the security release 1.27.5, refreshed
+Alpine package sets, moved local Director and TextRouter candidates from .NET
+10.0.15 to 10.0.16, and locked Caddy's transitive Go dependencies. All staged
+application candidates below had zero HIGH/CRITICAL findings and no scan
+errors. Their raw reports and checksums are retained in
+`security/evidence/cve-sweep-2026-12-10/`.
+
+| Candidate | Image ID | Qualification |
+| --- | --- | --- |
+| PostgreSQL 17.12 / Alpine 3.24.4 | `sha256:eaaea0fd35bc35b03b07257947a427482dd72785efb816e87e9edb72114604b3` | Go 1.27.5 gosu build; current Alpine packages; zero HIGH/CRITICAL. |
+| Director / .NET 10.0.16 | `sha256:62101f0d2c744a86a9cda60df4a4ad36649e41c76cea4cd7cf81564f6c806ea7` | Rebuilt from the cached vendor build; zero HIGH/CRITICAL. |
+| TextRouter / .NET 10.0.16 | `sha256:b0057e11c3d9aad6ea3f6f2aae527caeb0e20a7343d8ba36044b286f64d528a2` | Rebuilt from the cached vendor build; zero HIGH/CRITICAL. |
+| Admin ingress / Caddy 2.11.9 | `sha256:a21d6d59efee2491af80876602c170fd8b8b52382c7cb0fe589c0103c65a926a` | Go 1.27.5, locked `go.mod`/`go.sum`, validated Caddyfile; zero HIGH/CRITICAL. |
+| Restart Compose helper | `sha256:963a137fe2b6fa0caba589d8e69f1843c69433a0b1c24a6c761e69656232689c` | Docker CLI 29.10.1; Compose 5.8.1 rebuilt with `golang.org/x/net` 0.65.0. The adjusted Trivy scan has zero HIGH/CRITICAL after a candidate-bound OpenVEX review of three Docker CLI/daemon module-metadata findings. |
+
+These are staged qualification candidates on the lab host. They are not
+production approvals. The restart helper's OpenVEX statements are generated
+only after verifying the exact CLI/Compose versions and absence of `dockerd`;
+the raw scan, adjusted scan, and VEX document are retained together. Docker
+CLI 29.10.1 is the latest released upstream helper when this sweep was run.
+
+Trivy's staged Git-tree scan found no HIGH/CRITICAL dependency CVEs or tracked
+secret findings. It also reports 14 Dockerfile `DS-0002` root-user advisories in build recipes and
+pass-through vendor overlays; those are static policy findings, not package
+CVEs, and require role-specific runtime identity review before changing the
+images. The local checkout scan also found ignored RabbitMQ TLS keys under
+`config/tls/`; these files are excluded from Git and were not added to the
+evidence bundle.
 
 Download the matching `candidate-<component>` and `evidence-<component>`
 artifacts from **one successful job** into the same private directory. Run
@@ -38,7 +71,7 @@ served page. Retain the previous image and recovery evidence.
 ### Local vendor images and SteamCMD
 
 Use a Linux AMD64 Docker host with Docker BuildKit, Python 3, jq, curl, tar, OpenSSL and Trivy
-0.76.2 on PATH. SteamCMD assessment also uses dpkg for Debian version comparisons. Load the official vendor images from the operator's Steam
+0.77.0 on PATH. SteamCMD assessment also uses dpkg for Debian version comparisons. Load the official vendor images from the operator's Steam
 package. Copy `config/security/local-images.example` to an owner-controlled
 inventory and select the actual source for each service. Each row names an
 independent build. `{vendor_tag}` reads `DUNE_IMAGE_TAG` from the chosen env

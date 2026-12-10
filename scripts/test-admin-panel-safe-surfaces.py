@@ -2758,7 +2758,7 @@ class AdminPanelSafeSurfacesTest(unittest.TestCase):
             if path.endswith("/wait"):
                 return {}, json.dumps({"StatusCode": 0}).encode()
             return {}, b""
-        with mock.patch.dict(os.environ, {"DUNE_RESTART_HOST_WORKSPACE": "/srv/dash", "DUNE_RESTART_COMPOSE_IMAGE": "docker:27.5.1-cli"}), \
+        with mock.patch.dict(os.environ, {"DUNE_RESTART_HOST_WORKSPACE": "/srv/dash", "DUNE_RESTART_COMPOSE_IMAGE": "docker:29.10.1-cli@sha256:960ff7847fdf81be967b26b92fb38d89a2c887452d9c4e235e82b39737183967"}), \
              mock.patch.object(self.panel, "docker_api", return_value={"Name": "kspls0"}), \
              mock.patch.object(self.panel, "docker_http_request", side_effect=request), \
              mock.patch.object(self.panel, "docker_http_get", return_value=({}, b"")):
