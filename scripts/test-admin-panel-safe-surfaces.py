@@ -3897,21 +3897,16 @@ class AdminPanelSafeSurfacesTest(unittest.TestCase):
         self.assertFalse(started["lastError"])
         self.assertIn("deep-desert", self.panel.read_autoscaler_state()["demand"])
 
-    def test_autoscaler_start_uses_guarded_fast_start(self):
+    def test_autoscaler_start_uses_guarded_host_service_control(self):
         original_control = self.panel.control_docker_service
-        original_fast_start = self.panel.AUTOSCALER_FAST_START
         calls = []
-        self.panel.AUTOSCALER_FAST_START = True
-        self.panel.control_docker_service = lambda service, action, fast_dynamic_start=False: calls.append(
-            (service, action, fast_dynamic_start)
-        ) or {"ok": True}
+        self.panel.control_docker_service = lambda service, action: calls.append((service, action)) or {"ok": True}
         self.addCleanup(lambda: setattr(self.panel, "control_docker_service", original_control))
-        self.addCleanup(lambda: setattr(self.panel, "AUTOSCALER_FAST_START", original_fast_start))
 
         result = self.panel.autoscaler_service_action("arrakeen", "start")
 
         self.assertTrue(result["ok"])
-        self.assertEqual(calls, [("arrakeen", "start", True)])
+        self.assertEqual(calls, [("arrakeen", "start")])
         restart_source = (ROOT / "scripts" / "restart-target.sh").read_text(encoding="utf-8")
         patch_source = (ROOT / "scripts" / "patch-logoff-timers-runtime.sh").read_text(encoding="utf-8")
         self.assertIn("target_logoff_containers", restart_source)
