@@ -121,8 +121,8 @@ class CosmeticsTest(unittest.TestCase):
 
     def test_compose_binds_admin_to_active_game_database(self):
         source = (ROOT / "compose.yaml").read_text(encoding="utf-8")
-        self.assertIn("DUNE_ADMIN_DB_NAME: ${DUNE_GAME_DB_NAME:-dune_sb_1_4_0_0}", source)
-        self.assertIn("DUNE_DATABASE: ${DUNE_GAME_DB_NAME:-dune_sb_1_4_0_0}", source)
+        self.assertIn("DUNE_ADMIN_DB_NAME: ${DUNE_GAME_DB_NAME:-dune_sb_1_6_0_0}", source)
+        self.assertIn("DUNE_DATABASE: ${DUNE_GAME_DB_NAME:-dune_sb_1_6_0_0}", source)
 
 
 if __name__ == "__main__":
