@@ -50,7 +50,7 @@ jobs:
         run: scripts/build-release-assets.sh --version "$GITHUB_REF_NAME" --ref "$(git rev-parse HEAD)"
 
       - name: Attest release assets
-        uses: actions/attest@f7c74d28b9d84cb8768d0b8ca14a4bac6ef463e6 # v4
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
           subject-path: "dist/release/*"
 
