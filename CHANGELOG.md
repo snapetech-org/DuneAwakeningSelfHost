@@ -4,6 +4,23 @@ All notable DASH changes are recorded here. Versions follow Semantic Versioning;
 prereleases are used until the clean-host installation contract has been proven
 by operators outside the development environment.
 
+## [0.1.3] - 2026-12-10
+
+### Security
+
+- Refresh the Go build toolchain to 1.27.5 and pin Caddy's verified Go module
+  graph.
+- Rebuild staged PostgreSQL, Director, TextRouter, and Caddy security-image
+  candidates from patched inputs; update Docker CLI and Compose helper builds.
+- Add candidate-bound VEX evidence for the Compose helper and retain scan
+  reports and checksums for the CVE sweep.
+- Add CodeQL scanning, Dependabot update coverage, and scheduled security-image
+  rebuilds.
+- Update the cAdvisor builder image digest and the map asset index's `anyhow`
+  dependency.
+
+[0.1.3]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.3
+
 ## [0.1.2] - 2026-12-10
 
 ### Fixed
