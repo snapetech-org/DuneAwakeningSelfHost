@@ -1,6 +1,6 @@
 ARG GO_BUILDER_IMAGE
 FROM ${GO_BUILDER_IMAGE} AS compiler
-FROM ghcr.io/google/cadvisor@sha256:b8e7d1093144fd088f425ff003d75a4aa405de075db78dae3bc563730b1bd07a
+FROM ghcr.io/google/cadvisor@sha256:4929b70e82079d001d0028b85d6a4dd25ad4666b719455c9542b983489963916
 USER root
 RUN apk --no-cache add build-base linux-headers git curl
 COPY --from=compiler /usr/local/go /usr/local/go
