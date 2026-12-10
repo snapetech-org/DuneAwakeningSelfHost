@@ -10,6 +10,11 @@ A weekly public GitHub Actions job runs the current official Semgrep CE image an
 
 The weekly Trivy filesystem job uses the current Trivy release and refreshes its vulnerability database.
 
+CodeQL uses the repository's GitHub default setup. Do not add a CodeQL Actions
+workflow while that setup is enabled: GitHub blocks advanced-setup result uploads
+in this configuration. The current default setup covers the configured
+languages and query suite in repository settings.
+
 Scans report findings without failing by default so existing findings can be triaged. Set `SEMGREP_FAIL_ON_FINDINGS=1` or `TRIVY_EXIT_CODE=1` to make a local scan fail on findings. Trivy downloads its vulnerability and check databases automatically; use `TRIVY_OFFLINE=1` only after those databases are cached. The default timeout is 20 minutes for slow first downloads; set `TRIVY_TIMEOUT` to change it.
 
 Run `./scripts/update-security-tools.sh` to refresh the local Semgrep package cache, pull the current Semgrep fallback image, and refresh Trivy's database. Public scan workflows use weekly schedules to exercise current scanner releases and rules. Existing private runner workflows retain their current version and runner policy.
