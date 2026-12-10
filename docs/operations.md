@@ -2,9 +2,10 @@
 
 ## Qualified PostgreSQL security image
 
-The primary, optional local replica, remote-replica helpers, and disposable
-restore drill default to `snape/dune-postgres:security-17.12-alpine3.24-gosu1.19-go1.27.4-20261114`.
-The image uses the pinned official PostgreSQL 17.12 / Alpine 3.24 AMD64
+Fresh installs use Funcom's vendor PostgreSQL image by default. Set
+`DUNE_POSTGRES_SECURITY_IMAGE` to the locally built derivative when that image
+is available on the host. The derivative uses the pinned official PostgreSQL
+17.12 / Alpine 3.24 AMD64
 base `sha256:005c5c37db96c1e6652a79ea31f9886402fba81ac95dc2db897739121dd7f8f2`,
 rebuilds the bundled `gosu` 1.19 binary with Go 1.27.4 from pinned source, and
 adds Python 3 for the healthcheck. The scheduled `postgres` derivative tracks
