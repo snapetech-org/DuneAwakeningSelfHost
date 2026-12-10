@@ -41,7 +41,7 @@ def create_database() -> None:
     try:
         conn.autocommit = True
         with conn.cursor() as cursor:
-            cursor.execute(sql.SQL("create database {} owner {}").format(sql.Identifier(DATABASE), sql.Identifier(USER)))
+            cursor.execute(sql.SQL("create database {} owner {}").format(sql.Identifier(DATABASE), sql.Identifier(USER)))  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
     finally:
         conn.close()
 
@@ -66,7 +66,7 @@ def main() -> int:
         with psycopg2.connect(host=HOST, port=PORT, database=DATABASE, user=USER, password=PASSWORD) as conn:
             conn.autocommit = True
             with conn.cursor() as cursor:
-                cursor.execute(sql.SQL("alter database {} set search_path to {}, public").format(sql.Identifier(DATABASE), sql.Identifier(SCHEMA)))
+                cursor.execute(sql.SQL("alter database {} set search_path to {}, public").format(sql.Identifier(DATABASE), sql.Identifier(SCHEMA)))  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
         return 0
 
     settings = Settings(
@@ -86,7 +86,7 @@ def main() -> int:
     with psycopg2.connect(host=HOST, port=PORT, database=DATABASE, user=USER, password=PASSWORD) as conn:
         conn.autocommit = True
         with conn.cursor() as cursor:
-            cursor.execute(sql.SQL("alter database {} set search_path to {}, public").format(sql.Identifier(DATABASE), sql.Identifier(SCHEMA)))
+            cursor.execute(sql.SQL("alter database {} set search_path to {}, public").format(sql.Identifier(DATABASE), sql.Identifier(SCHEMA)))  # nosemgrep: python.sqlalchemy.security.sqlalchemy-execute-raw-query.sqlalchemy-execute-raw-query
 
     log.info("Database bootstrap complete")
     return 0
