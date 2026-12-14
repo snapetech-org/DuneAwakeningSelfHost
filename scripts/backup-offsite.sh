@@ -69,6 +69,9 @@ timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 log_dir="backups/offsite-logs"
 mkdir -p "$log_dir"
 log_file="${log_dir}/${timestamp}-${mode}.log"
+# Mirror-only runs (DUNE_BACKUP_CREATE_LOCAL=false) log nothing before the
+# backup-name lookup below, so the log must exist before it is read.
+: >> "$log_file"
 
 log() {
   printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" | tee -a "$log_file"
