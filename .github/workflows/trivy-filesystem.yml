@@ -28,6 +28,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Install ripgrep for file discovery
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ripgrep
+
       - name: Install the latest Trivy release
         uses: aquasecurity/setup-trivy@a0e5e8d8f5936915ac0292775f38a64d6fabe7a7 # latest
         with:
