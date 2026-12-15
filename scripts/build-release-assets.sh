@@ -35,6 +35,8 @@ if [[ "$output" != /* ]]; then output="$root/$output"; fi
 [[ "$ref" =~ ^[0-9a-f]{40}$ ]] || { printf 'ref must be a full lowercase Git commit\n' >&2; exit 2; }
 [[ "$(git -C "$root" rev-parse "$ref^{commit}")" == "$ref" ]] || { printf 'ref does not resolve exactly\n' >&2; exit 1; }
 [[ "$(tr -d '\r\n' < "$root/VERSION")" == "${version#v}" ]] || { printf 'VERSION does not match requested tag\n' >&2; exit 1; }
+notes="$root/docs/releases/${version}.md"
+[[ -f "$notes" ]] || { printf 'release notes are missing: %s\n' "$notes" >&2; exit 1; }
 if [[ -n "$(git -C "$root" status --porcelain --untracked-files=all)" ]]; then
   printf 'release builds require a clean worktree\n' >&2
   exit 1
@@ -62,8 +64,6 @@ SOURCE_DATE_EPOCH="$epoch" DUNE_WINDOWS_CLIENT_LOADER_VERSION="$version" \
 python3 "$root/scripts/copy-release-loader-assets.py" \
   --root "$root/dist" --version "$version" --output-dir "$output"
 
-notes="$root/docs/releases/${version}.md"
-[[ -f "$notes" ]] || { printf 'release notes are missing: %s\n' "$notes" >&2; exit 1; }
 cp -- "$notes" "$output/RELEASE_NOTES.md"
 
 python3 "$root/scripts/finalize-release.py" finalize \

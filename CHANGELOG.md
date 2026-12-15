@@ -4,7 +4,7 @@ All notable DASH changes are recorded here. Versions follow Semantic Versioning;
 prereleases are used until the clean-host installation contract has been proven
 by operators outside the development environment.
 
-## [0.1.5] - 2026-12-15
+## [0.1.6] - 2026-12-15
 
 ### Fixed
 
@@ -13,13 +13,16 @@ by operators outside the development environment.
 - Handle trailing blank lines in Docker's RabbitMQ image layer inspection
   ([#35](https://github.com/snapetech-org/DuneAwakeningSelfHost/issues/35)).
 - Create the offsite backup log before reading it in mirror-only mode.
+- Check that versioned release notes exist before building release assets.
 
 ### Security
 
 - Update admin ingress and cAdvisor to `github.com/klauspost/compress` v1.20.2
   for CVE-2026-116591.
+- Install ripgrep in the hosted Trivy workflow so it can discover and scan
+  repository files.
 
-[0.1.5]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.5
+[0.1.6]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.6
 
 ## [0.1.4] - 2026-12-10
 
