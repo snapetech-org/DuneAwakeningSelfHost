@@ -4,6 +4,23 @@ All notable DASH changes are recorded here. Versions follow Semantic Versioning;
 prereleases are used until the clean-host installation contract has been proven
 by operators outside the development environment.
 
+## [0.1.5] - 2026-12-15
+
+### Fixed
+
+- Allow guarded autoscaler starts of stopped maps while players are online
+  ([#34](https://github.com/snapetech-org/DuneAwakeningSelfHost/issues/34)).
+- Handle trailing blank lines in Docker's RabbitMQ image layer inspection
+  ([#35](https://github.com/snapetech-org/DuneAwakeningSelfHost/issues/35)).
+- Create the offsite backup log before reading it in mirror-only mode.
+
+### Security
+
+- Update admin ingress and cAdvisor to `github.com/klauspost/compress` v1.20.2
+  for CVE-2026-116591.
+
+[0.1.5]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.5
+
 ## [0.1.4] - 2026-12-10
 
 ### Security
