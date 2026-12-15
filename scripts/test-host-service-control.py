@@ -343,12 +343,12 @@ class GuardTests(unittest.TestCase):
             submit.assert_not_called()
 
     def test_native_mutation_requires_both_admissions_and_a_verified_backup(self):
-        for failure in (None, 'players', 'readiness', 'same_image', 'backup', 'unchanged_environment'):
+        for failure in (None, 'require_player_clearance', 'readiness', 'same_image', 'backup', 'unchanged_environment'):
             with self.subTest(failure=failure), tempfile.TemporaryDirectory() as directory:
                 root = pathlib.Path(directory)
                 events = []
                 admission = mock.Mock()
-                for name, value in (('require_gate', None), ('players', {}), ('readiness', 'receipt'),
+                for name, value in (('require_gate', None), ('require_player_clearance', None), ('readiness', 'receipt'),
                                     ('same_image', 'image'), ('backup', 'verified-backup'), ('unchanged_environment', None)):
                     def call(*args, name=name, value=value, **kwargs):
                         events.append(name)
@@ -371,8 +371,34 @@ class GuardTests(unittest.TestCase):
                     self.assertNotIn('mutation', events)
                 else:
                     self.assertTrue(job['ok'])
-                    self.assertEqual(events, ['require_gate', 'players', 'readiness', 'same_image', 'backup',
-                                              'unchanged_environment', 'players', 'readiness', 'same_image', 'mutation'])
+                    self.assertEqual(events, ['require_gate', 'same_image', 'require_player_clearance',
+                                              'readiness', 'backup', 'unchanged_environment', 'same_image',
+                                              'require_player_clearance', 'readiness', 'mutation'])
+
+    def test_native_player_clearance_allows_only_cold_map_starts_when_occupied(self):
+        with tempfile.TemporaryDirectory() as directory:
+            admission = self.policy_fixture(pathlib.Path(directory))
+            admission.require_policy()
+            for service, action, status, allowed in (
+                ('arrakeen', 'start', 'exited', True),
+                ('arrakeen', 'start', 'created', True),
+                ('arrakeen', 'start', 'running', False),
+                ('arrakeen', 'start', 'restarting', False),
+                ('arrakeen', 'restart', 'exited', False),
+                ('arrakeen', 'stop', 'running', False),
+                ('postgres', 'start', 'exited', False),
+                ('gateway', 'start', 'exited', False),
+            ):
+                with self.subTest(service=service, action=action, status=status):
+                    with mock.patch.object(admission, 'run', return_value=status + '\n'), mock.patch.object(
+                        admission, 'players', side_effect=CONTROL.Blocked('current-or-recent-players-present')
+                    ) as players:
+                        if allowed:
+                            admission.require_player_clearance(service, action)
+                            players.assert_not_called()
+                        else:
+                            with self.assertRaisesRegex(CONTROL.Blocked, 'current-or-recent-players-present'):
+                                admission.require_player_clearance(service, action)
 
     def test_same_image_change_during_backup_blocks_before_mutation(self):
         with tempfile.TemporaryDirectory() as directory:

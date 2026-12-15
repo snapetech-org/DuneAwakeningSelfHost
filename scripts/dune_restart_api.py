@@ -139,9 +139,9 @@ def execute_control(job):
             raise host_service_control.Blocked("backup-or-maintenance-is-running") from None
         job.update(state="checking", ok=False)
         save_control_job(job)
-        admission.players()
-        receipt = admission.readiness()
         original_image = admission.same_image(job["service"])
+        admission.require_player_clearance(job["service"], job["action"])
+        receipt = admission.readiness()
         phase = "stop" if job["action"] == "stop" else job["action"]
         native = {"target": job["service"], "services": [job["service"]], "action": "shutdown" if phase == "stop" else "restart",
                   "phase": phase, "dryRun": False, "fastDynamicStart": False, "jobId": job["jobId"]}
@@ -154,8 +154,10 @@ def execute_control(job):
         job["state"] = "rechecking"
         save_control_job(job)
         admission.unchanged_environment()
-        admission.players()
-        if receipt != admission.readiness() or original_image != admission.same_image(job["service"]):
+        if original_image != admission.same_image(job["service"]):
+            raise host_service_control.Blocked("admission-changed-during-backup")
+        admission.require_player_clearance(job["service"], job["action"])
+        if receipt != admission.readiness():
             raise host_service_control.Blocked("admission-changed-during-backup")
         job["state"] = "executing"
         save_control_job(job)

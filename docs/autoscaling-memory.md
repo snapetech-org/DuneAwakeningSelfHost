@@ -50,7 +50,11 @@ only when its configuration changed, validates the Landsraad Coriolis cycle,
 and still runs the normal post-start health/runtime hooks. It does not repeat
 global database patches, Landsraad tuning, full-partition seeding, image
 audits, or global watchdog stop/start for each cold map. Set
-`DUNE_AUTOSCALER_FAST_START=false` to use the full workflow. Scale-down uses
+`DUNE_AUTOSCALER_FAST_START=false` to use the full workflow. When host
+service control handles the full workflow, it can start an approved stopped
+map while players are online. It still verifies readiness, the backup,
+container identity and image, and post-start health. Stops and restarts
+through host service control still require an empty farm. Scale-down uses
 Docker's stop API directly so it
 does not stop the global map watchdog; the watchdog then recognizes the
 persistent dynamic mode and leaves that container intentionally stopped.

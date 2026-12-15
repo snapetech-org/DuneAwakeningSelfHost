@@ -258,6 +258,15 @@ class Admission:
         assert_empty_farm(counts)
         return counts
 
+    def require_player_clearance(self, service, action):
+        if action == "start" and service not in STATEFUL | CONTROL:
+            # The caller has verified the approved container and image.
+            identifier = self.policy["services"][service]["containerId"]
+            status = self.run(["docker", "inspect", "--format", "{{.State.Status}}", identifier]).strip()
+            if status in {"created", "exited"}:
+                return
+        self.players()
+
     def require_policy(self):
         metadata = self.policy_path.lstat()
         if (not stat.S_ISREG(metadata.st_mode) or metadata.st_uid != self.root.stat().st_uid
