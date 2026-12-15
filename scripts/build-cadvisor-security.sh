@@ -19,7 +19,7 @@ docker run --rm --cpus=2 --memory=6g --cap-drop ALL --cap-add DAC_OVERRIDE \
   -w /src \
   "$(cat "$root/builder.id")" sh -ec '
     for directory in lib . cmd; do
-      (cd "$directory"; go get golang.org/x/net@v0.62.0 github.com/klauspost/compress@v1.18.7 google.golang.org/grpc@v1.83.2)
+      (cd "$directory"; go get golang.org/x/net@v0.62.0 github.com/klauspost/compress@v1.20.2 google.golang.org/grpc@v1.83.2)
     done
     (cd lib; go test -short ./metrics/... ./model/...)
     go test -short ./info/...
