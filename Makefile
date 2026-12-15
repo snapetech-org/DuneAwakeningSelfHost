@@ -1262,6 +1262,7 @@ test-security-image-qualification:
 	python3 scripts/test-qualify-game-runtime.py
 	python3 -m unittest discover -s tests -p 'test_postgres_security_image.py'
 	python3 -m unittest discover -s tests -p 'test_dune_rabbitmq_restore_image.py'
+	python3 -m unittest discover -s tests -p 'test_rabbitmq_security_image.py'
 	python3 -m unittest discover -s tests -p 'test_steamcmd_assessment.py'
 
 validate: test-security-image-qualification

@@ -20,8 +20,15 @@ DOCKER_BUILDKIT=0 docker build \
   --tag "$candidate_image" \
   "$repo_root/images/rabbitmq-security"
 
-mapfile -t base_layers < <(docker image inspect "$base_image" --format '{{range .RootFS.Layers}}{{println .}}{{end}}')
-mapfile -t candidate_layers < <(docker image inspect "$candidate_image" --format '{{range .RootFS.Layers}}{{println .}}{{end}}')
+# Command substitution strips Docker's trailing newlines and propagates inspect failures.
+base_layer_list="$(docker image inspect "$base_image" --format '{{range .RootFS.Layers}}{{println .}}{{end}}')"
+candidate_layer_list="$(docker image inspect "$candidate_image" --format '{{range .RootFS.Layers}}{{println .}}{{end}}')"
+[[ -n "$base_layer_list" && -n "$candidate_layer_list" ]] || {
+  printf 'image layer list is empty\n' >&2
+  exit 1
+}
+mapfile -t base_layers <<< "$base_layer_list"
+mapfile -t candidate_layers <<< "$candidate_layer_list"
 for index in "${!base_layers[@]}"; do
   [[ "${candidate_layers[$index]:-}" == "${base_layers[$index]}" ]] || {
     printf 'candidate does not preserve base layer %s\n' "$index" >&2
