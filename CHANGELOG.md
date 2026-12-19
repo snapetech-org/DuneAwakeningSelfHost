@@ -4,6 +4,19 @@ All notable DASH changes are recorded here. Versions follow Semantic Versioning;
 prereleases are used until the clean-host installation contract has been proven
 by operators outside the development environment.
 
+## [0.1.7] - 2026-12-19
+
+### Fixed
+
+- Enable the tested `FiefdomLimit=5` server setting by default across the shared,
+  Survival, and Deep Desert PvP custom-settings files.
+- Add typed Admin controls that keep `FiefdomLimit` and
+  `bOverrideFiefdomMapLimits` synchronized across those files.
+- Disable the legacy `SubfiefLimitBonus` presence repair by default; it remains
+  available as an explicit lab/older-build option.
+
+[0.1.7]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.7
+
 ## [0.1.6] - 2026-12-15
 
 ### Fixed

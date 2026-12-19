@@ -1,6 +1,19 @@
 # Subfief / Totem Cap Research
 
-Status: **No clean lever exists in shipped content. Binary patching is required.** The exact byte location is not yet identified; this doc captures what we've narrowed and how to continue.
+## Status update: supported server setting found
+
+Issue [#37](https://github.com/snapetech-org/DuneAwakeningSelfHost/issues/37)
+confirmed in-game on build `2205802` that `FiefdomLimit=5` takes effect when
+`bOverrideFiefdomMapLimits=True` is present in
+`[/Script/DuneSandbox.UserServerCustomSettings]`. This replaces the per-map
+default of 3 on Hagga Basin and the Deep Desert. The older conclusion below that
+the placement cap had no INI control is superseded. `SubfiefLimitBonus` writes
+remain a separate legacy experiment and are not required for the supported
+setting.
+
+Status: **The supported INI setting above controls the limit.** The binary
+patch research below is retained as historical/legacy fallback work and is not
+required when `bOverrideFiefdomMapLimits=True` is honored by the server.
 
 ## What the per-player cap actually is
 
@@ -109,7 +122,7 @@ Runtime patcher:
 
 Other:
 - `docs/subfief-cap-research.md` — this document.
-- `scripts/apply-subfief-limit-knob.sh` — DB-side `SubfiefLimitBonus` writer + trigger. Still useful: when Funcom finally exposes the cap via `EServerGameplaySettingType` or wires the GAS attribute through, the persisted values are ready.
+- `scripts/apply-subfief-limit-knob.sh` — legacy DB-side `SubfiefLimitBonus` writer + trigger. Retained for lab/older-build research; use `FiefdomLimit` with `bOverrideFiefdomMapLimits=True` for the verified placement limit.
 
 ## Flow for the current binary patch
 

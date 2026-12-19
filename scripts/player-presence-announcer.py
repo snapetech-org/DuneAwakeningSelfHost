@@ -336,7 +336,7 @@ def configured_subfief_limit_bonus():
 
 
 def ensure_subfief_limit_bonus(account_ids):
-    if not account_ids or not env_bool("DUNE_PLAYER_PRESENCE_SUBFIEF_BONUS_ENFORCER_ENABLED", True):
+    if not account_ids or not env_bool("DUNE_PLAYER_PRESENCE_SUBFIEF_BONUS_ENFORCER_ENABLED", False):
         return []
     bonus = configured_subfief_limit_bonus()
     if bonus <= 0:

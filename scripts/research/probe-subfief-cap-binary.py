@@ -4,20 +4,26 @@ subfief/totem placement cap.
 
 Background
 ----------
-The placement cap (default 3) is *not* exposed via:
-  - any INI key (no entries in `[/Script/DuneSandbox.DunePlayerCharacter]`,
-    `[/Script/DuneSandbox.DuneCharacter]`, or `[/Script/DuneSandbox.BuildingSettings]`
-    that govern per-player landclaim/totem count),
-  - any `EServerGameplaySettingType` enum entry,
-  - any GameplayEffect or DataTable in pakchunk0..240 (no asset references the
-    `DunePlayerCharacterAttributeSet.SubfiefLimitBonus` attribute as a modifier
-    target — verified by scanning all paks for the AttributeSet string).
+The supported per-player limit is exposed through `FiefdomLimit` in
+`[/Script/DuneSandbox.UserServerCustomSettings]`, but it has no effect unless
+`bOverrideFiefdomMapLimits=True` is also set in that section. Issue #37 records
+in-game confirmation on build 2205802 that this lifts the per-map default of 3
+on Hagga Basin and the Deep Desert.
 
-Empirical evidence (kspls0 production DB):
+The separate `DunePlayerCharacterAttributeSet.SubfiefLimitBonus` attribute is
+not the placement-limit control: persisting a higher value there did not change
+the observed 3/3 cap. The binary probe below remains useful only for research
+into the legacy placement check or future binary changes.
+
+Other reverse-engineering checks found no subfief limit in an
+`EServerGameplaySettingType` enum entry, or in any GameplayEffect/DataTable in
+pakchunk0..240 (no asset references `SubfiefLimitBonus` as a modifier target).
+
+Historical empirical evidence (kspls0 production DB):
   - SubfiefLimitBonus.BaseValue=6 + CurrentValue=6 persisted on Lukano's pawn
     (`dune.actors.gas_attributes`) survives relog, but in-game cap stays at 3/3.
-  - Conclusion: the placement validator does not read SubfiefLimitBonus for the
-    cap calculation. The cap is enforced by code in the C++ server binary.
+  - Conclusion: the placement validator did not read SubfiefLimitBonus for the
+    cap calculation on that build. Use the UserServerCustomSettings override.
 
 `BP_SetMaxClaimCapacity`/`BP_ClearMaxClaimCapacity` are red herrings: they
 belong to `UClaimSubsystem` (FLS reward-pack queue), not landclaims.

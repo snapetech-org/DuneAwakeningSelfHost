@@ -1133,6 +1133,7 @@ class SubfiefBonusTests(unittest.TestCase):
 
         file_env = {
             "DUNE_SUBFIEF_LIMIT_BONUS": "6",
+            "DUNE_PLAYER_PRESENCE_SUBFIEF_BONUS_ENFORCER_ENABLED": "true",
             "DUNE_PLAYER_PRESENCE_STARTER_BASE_TOOL_ENABLED": "false",
             "DUNE_PLAYER_PRESENCE_STARTER_EMOTES_ENABLED": "false",
             "DUNE_PLAYER_PRESENCE_ADMIN_FIRST_LOGIN_DAILY_ENABLED": "false",
