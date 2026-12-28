@@ -8,8 +8,10 @@ import ast
 import base64
 import hashlib
 import json
+import os
 import pathlib
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -365,19 +367,31 @@ def capture(binary: str, base_url: str) -> None:
         with tempfile.TemporaryDirectory(prefix="dash-readme-chromium-") as temp:
             profile = pathlib.Path(temp) / "profile"
             port = unused_port()
-            process = subprocess.Popen(
-                [
-                    binary, "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
-                    "--hide-scrollbars", "--force-device-scale-factor=1", "--remote-allow-origins=*",
-                    f"--remote-debugging-port={port}", f"--window-size={WIDTH},{HEIGHT}",
-                    f"--user-data-dir={profile}", "about:blank",
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
+            stderr_path = pathlib.Path(temp) / "chromium.stderr"
+            stderr_handle = stderr_path.open("wb")
+            try:
+                process = subprocess.Popen(
+                    [
+                        binary, "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage",
+                        "--hide-scrollbars", "--force-device-scale-factor=1", "--remote-allow-origins=*",
+                        f"--remote-debugging-port={port}", f"--window-size={WIDTH},{HEIGHT}",
+                        f"--user-data-dir={profile}", "about:blank",
+                    ],
+                    stdout=subprocess.DEVNULL,
+                    stderr=stderr_handle,
+                    start_new_session=(os.name == "posix"),
+                )
+            except Exception:
+                stderr_handle.close()
+                raise
             connection = None
             try:
-                page = devtools_page(port, process)
+                try:
+                    page = devtools_page(port, process)
+                except RuntimeError as exc:
+                    stderr_handle.flush()
+                    detail = stderr_path.read_text(encoding="utf-8", errors="replace")[-4000:]
+                    raise RuntimeError(f"{exc}; Chromium stderr: {detail.strip() or '(empty)'}") from exc
                 connection = websocket.create_connection(page["webSocketDebuggerUrl"], timeout=20, suppress_origin=True)
                 devtools = DevTools(connection)
                 devtools.call("Page.enable")
@@ -401,12 +415,33 @@ def capture(binary: str, base_url: str) -> None:
             finally:
                 if connection is not None:
                     connection.close()
-                process.terminate()
+                if os.name == "posix":
+                    try:
+                        os.killpg(process.pid, signal.SIGTERM)
+                    except ProcessLookupError:
+                        pass
+                else:
+                    process.terminate()
                 try:
                     process.wait(timeout=5)
                 except subprocess.TimeoutExpired:
-                    process.kill()
+                    if os.name == "posix":
+                        try:
+                            os.killpg(process.pid, signal.SIGKILL)
+                        except ProcessLookupError:
+                            pass
+                    else:
+                        process.kill()
                     process.wait(timeout=5)
+                if os.name == "posix":
+                    # Chromium can leave renderer children alive after its main
+                    # process exits. Kill the isolated group before removing the
+                    # temporary profile directory.
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                stderr_handle.close()
 
 
 def png_dimensions(path: pathlib.Path) -> tuple[int, int]:

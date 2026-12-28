@@ -9,11 +9,11 @@
       "sha256": "2c3dd24b4755e0a28d0254a4f087004a4ed2d57fd1247ac286546eb9c02235a1"
     }
   },
-  "captureScriptSha256": "17a57c6bff22b6bc0bf255ad082a469605fd95f7eb8ab9cd5ab5a649b97ed9bd",
+  "captureScriptSha256": "124efe71d436b357d401cc94e29e1fd78c92a6c9f4f66a3714a9a1b5c9d8d280",
   "dataPolicy": "sanitized deterministic fixtures; no live server, player, credential, log, or host data",
   "generatedFrom": "admin/admin_panel.py",
   "schemaVersion": 1,
-  "sourceSha256": "8edda32b6a4ab7ccf7f4915aeb9273b6dc873f04811dae97902f6ec7026b05b2",
+  "sourceSha256": "4471b41575405b2e1992c0e3ac88f25a6290cbbc8b0af5f0020fc6241a08b0fb",
   "viewport": {
     "deviceScaleFactor": 1,
     "height": 1000,
