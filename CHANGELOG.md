@@ -4,6 +4,26 @@ All notable DASH changes are recorded here. Versions follow Semantic Versioning;
 prereleases are used until the clean-host installation contract has been proven
 by operators outside the development environment.
 
+## [0.1.8] - 2026-12-28
+
+### Fixed
+
+- Reduce autoscaler cold-start backup churn by revalidating and reusing a
+  recently verified full backup. The default reuse window is 900 seconds; set
+  `DUNE_AUTOSCALER_RECENT_BACKUP_MAX_AGE_SECONDS=0` to require a fresh backup.
+  Manual starts continue to create a fresh backup.
+- Make README screenshot capture terminate its Chromium child processes and
+  refresh the checked-in screenshot manifest.
+
+### Security
+
+- Refresh the restart-compose Docker CLI helper to 29.10.2, apply base-image
+  package updates, and tighten the candidate checks and VEX evidence.
+- Update the cAdvisor security-image builder base and refresh security helper
+  build pins.
+
+[0.1.8]: https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/tag/v0.1.8
+
 ## [0.1.7] - 2026-12-19
 
 ### Fixed
