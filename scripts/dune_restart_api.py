@@ -150,7 +150,15 @@ def execute_control(job):
         environment["DUNE_RESTART_ALLOW_STATEFUL"] = "true" if job["service"] in host_service_control.STATEFUL else "false"
         job["state"] = "backing-up"
         save_control_job(job)
-        job["backupId"] = admission.backup(environment)
+        backup_id = None
+        backup_reused = False
+        if job.get("reuseRecentBackup") is True and job["action"] == "start":
+            backup_id = admission.recent_verified_backup()
+            backup_reused = backup_id is not None
+        if backup_id is None:
+            backup_id = admission.backup(environment)
+        job["backupId"] = backup_id
+        job["backupReused"] = backup_reused
         job["state"] = "rechecking"
         save_control_job(job)
         admission.unchanged_environment()
@@ -159,6 +167,8 @@ def execute_control(job):
         admission.require_player_clearance(job["service"], job["action"])
         if receipt != admission.readiness():
             raise host_service_control.Blocked("admission-changed-during-backup")
+        if backup_reused:
+            admission.assert_reused_backup_unchanged(backup_id)
         job["state"] = "executing"
         save_control_job(job)
         result = admission.recover_existing(job["service"], job["action"], environment)
@@ -183,7 +193,8 @@ def submit_control(payload):
     with CONTROL_STATE_LOCK:
         previous = load_control_job(request["jobId"])
         if previous is not None:
-            if any(previous.get(key) != request[key] for key in ("service", "action")):
+            if (any(previous.get(key) != request[key] for key in ("service", "action"))
+                    or previous.get("reuseRecentBackup", False) != request.get("reuseRecentBackup", False)):
                 raise RequestError(409, "service-control job identifier already has another operation")
             return previous
         if CONTROL_ACTIVE["jobId"] is not None:

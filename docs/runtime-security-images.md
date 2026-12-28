@@ -23,7 +23,7 @@ scripts/build-public-security-image.sh postgres /path/to/new-output-directory
 | `postgres-exporter` | Pinned source and upstream short test suite | `DUNE_METRICS_POSTGRES_EXPORTER_IMAGE` |
 | `cadvisor` | Pinned source and base, native libpfm build, refreshed Alpine packages and model/metrics tests | `DUNE_METRICS_CADVISOR_IMAGE` |
 | `admin-ingress` | Caddy 2.11.9 with its MaxMind module and patched Go dependencies. Validate the repository Caddyfile. | `DUNE_ADMIN_INGRESS_IMAGE` |
-| `restart-compose` | Docker CLI 29.10.1 with Compose 5.8.1 rebuilt from a fixed source commit and `golang.org/x/net` 0.65.0. | `DUNE_RESTART_COMPOSE_IMAGE` |
+| `restart-compose` | Docker CLI 29.10.2 with Compose 5.8.1 rebuilt from a fixed source commit and `golang.org/x/net` 0.65.0. | `DUNE_RESTART_COMPOSE_IMAGE` |
 
 ### CVE sweep — 2026-12-10
 
@@ -48,6 +48,8 @@ production approvals. The restart helper's OpenVEX statements are generated
 only after verifying the exact CLI/Compose versions and absence of `dockerd`;
 the raw scan, adjusted scan, and VEX document are retained together. Docker
 CLI 29.10.1 is the latest released upstream helper when this sweep was run.
+That 2026-12-10 candidate table is historical; the current helper base is
+Docker CLI 29.10.2 as listed above.
 
 Trivy's staged Git-tree scan found no HIGH/CRITICAL dependency CVEs or tracked
 secret findings. It also reports 14 Dockerfile `DS-0002` root-user advisories in build recipes and

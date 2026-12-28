@@ -43,21 +43,24 @@ repeated scans from replaying the same request. Matching
 `dune.world_partition` rows are mapped to this repository's static Compose map
 services. Stopped dynamic services are preferred, and up to the requested
 dimension/player count receives a time-limited demand marker. The normal
-service start path runs `scripts/restart-target.sh`, including post-start
-health and runtime patches. Dynamic starts use the guarded fast path by
-default: Compose starts an unchanged stopped container directly, recreates it
-only when its configuration changed, validates the Landsraad Coriolis cycle,
-and still runs the normal post-start health/runtime hooks. It does not repeat
-global database patches, Landsraad tuning, full-partition seeding, image
-audits, or global watchdog stop/start for each cold map. Set
-`DUNE_AUTOSCALER_FAST_START=false` to use the full workflow. When host
-service control handles the full workflow, it can start an approved stopped
-map while players are online. It still verifies readiness, the backup,
-container identity and image, and post-start health. Stops and restarts
-through host service control still require an empty farm. Scale-down uses
-Docker's stop API directly so it
-does not stop the global map watchdog; the watchdog then recognizes the
-persistent dynamic mode and leaves that container intentionally stopped.
+service start path uses host service control and the existing
+`scripts/restart-target.sh` post-start health/runtime hooks. Before a cold
+start, host service control checks signed update readiness and uses a verified
+full backup. Autoscaler starts may reuse the latest host-control-verified
+backup for up to `DUNE_AUTOSCALER_RECENT_BACKUP_MAX_AGE_SECONDS` (900 seconds by
+default). Reuse checks the manifest, approved environment snapshot, full file
+inventory and metadata against the receipt made after original verification,
+then checks them again before mutation. This avoids creating and copying
+another full backup for each nearby cold start. Set the value to `0` to always
+create a new backup. Manual service starts always create a fresh backup. After
+the backup gate, host service control rechecks readiness and the approved
+environment, starts the approved container only if its identity and image still
+match, validates the Landsraad Coriolis cycle, and verifies post-start health.
+Starting an approved stopped map is allowed while players are online; stops and
+restarts still require an empty farm. Scale-down uses Docker's stop API
+directly so it does not stop the global map watchdog; the watchdog then
+recognizes the persistent dynamic mode and leaves that container intentionally
+stopped.
 
 An operator can also queue explicit demand from the browser. Demand expires
 after `demandTtlSeconds`; the current browser exposes idle-window tuning and
@@ -119,9 +122,9 @@ DUNE_AUTOSCALER_DEFAULT_MODE=dynamic
 DUNE_AUTOSCALER_ALWAYS_ON_SERVICES=survival,overmap
 DUNE_AUTOSCALER_SIMULATION_REQUIRED_SERVICES=survival
 DUNE_AUTOSCALER_DEMAND_TTL_SECONDS=900
+DUNE_AUTOSCALER_RECENT_BACKUP_MAX_AGE_SECONDS=900
 DUNE_AUTOSCALER_POLL_SECONDS=3
 DUNE_AUTOSCALER_RECONCILE_SECONDS=30
-DUNE_AUTOSCALER_FAST_START=true
 
 DUNE_AUTOSCALER_BALANCED_RETENTION_SECONDS=900
 DUNE_AUTOSCALER_BALANCED_RETENTION_BY_SERVICE=arrakeen=2700,harko-village=2700,deep-desert=1800
@@ -255,9 +258,9 @@ autoscaler lock.
 | `DUNE_AUTOSCALER_SIMULATION_REQUIRED_SERVICES` | `survival` | Maps whose persistent crafting, production, or world simulation must advance continuously. These are forced to `always-on`, cannot be evicted, and are excluded from adaptive retention changes. |
 | `DUNE_AUTOSCALER_IDLE_SECONDS` | `300` | Minimum-profile retention and legacy fallback. |
 | `DUNE_AUTOSCALER_DEMAND_TTL_SECONDS` | `900` | Maximum protection for a demand with no observed player. |
+| `DUNE_AUTOSCALER_RECENT_BACKUP_MAX_AGE_SECONDS` | `900` | Maximum age of a reverified full backup reused by autoscaler cold starts; `0` always creates a fresh backup. |
 | `DUNE_AUTOSCALER_POLL_SECONDS` | `3` | Incremental Director-demand scan cadence, bounded to 1–60. |
 | `DUNE_AUTOSCALER_RECONCILE_SECONDS` | `30` | Full Docker/player/lifecycle cadence, bounded to at least the demand cadence and at most 300 seconds. New demand reconciles immediately. |
-| `DUNE_AUTOSCALER_FAST_START` | `true` | Use guarded config-aware dynamic starts. |
 | `DUNE_AUTOSCALER_BALANCED_RETENTION_SECONDS` | `900` | Balanced default retention. |
 | `DUNE_AUTOSCALER_BALANCED_RETENTION_BY_SERVICE` | Arrakeen/Harko `2700`, Deep Desert `1800` | Comma-separated `service=seconds` overrides. Unknown services and invalid values are ignored. |
 | `DUNE_AUTOSCALER_BALANCED_MAX_WARM_MAPS` | `4` | Optional-warm LRU cap; zero means unlimited. |

@@ -490,6 +490,7 @@ DUNE_AUTOSCALER_PROFILE=balanced
 DUNE_AUTOSCALER_DEFAULT_MODE=dynamic
 DUNE_AUTOSCALER_ALWAYS_ON_SERVICES=survival,overmap
 DUNE_AUTOSCALER_SIMULATION_REQUIRED_SERVICES=survival
+DUNE_AUTOSCALER_RECENT_BACKUP_MAX_AGE_SECONDS=900
 DUNE_AUTOSCALER_BALANCED_RETENTION_SECONDS=900
 DUNE_AUTOSCALER_BALANCED_RETENTION_BY_SERVICE=arrakeen=2700,harko-village=2700,deep-desert=1800
 DUNE_AUTOSCALER_BALANCED_MAX_WARM_MAPS=4
@@ -509,7 +510,10 @@ unrelated `.env` keys:
 ```
 
 See [`docs/autoscaling-memory.md`](docs/autoscaling-memory.md) for lifecycle,
-reboot, migration, safety, and measured startup details.
+reboot, migration, safety, and measured startup details. Autoscaler cold starts
+reuse a recently verified full backup for up to 15 minutes; set the age to `0`
+to require a new backup for every cold start. Manual service starts always
+create a fresh backup.
 See [`docs/anticipatory-map-warming.md`](docs/anticipatory-map-warming.md) for
 one-time/daily/weekly just-in-time warm scheduling, gates, evidence, and
 failure behavior.
@@ -1163,7 +1167,8 @@ Start from [`.env.example`](.env.example). It is the source of truth for the ful
 | `DUNE_AUTOSCALER_PROFILE` / `DUNE_AUTOSCALER_ALWAYS_ON_SERVICES` | Select minimum-footprint, balanced, adaptive, full-warm, or custom startup policy and its core maps. |
 | `DUNE_AUTOSCALER_SIMULATION_REQUIRED_SERVICES` | Force maps with persistent crafting/production to remain live under every selective profile; production should list every populated map that needs background simulation. |
 | `DUNE_AUTOSCALER_BALANCED_RETENTION_*` | Balanced default/per-map warm retention, optional warm-map LRU cap, and available-memory eviction floor. |
-| `DUNE_AUTOSCALER_DEMAND_TTL_SECONDS` / `DUNE_AUTOSCALER_POLL_SECONDS` / `DUNE_AUTOSCALER_RECONCILE_SECONDS` / `DUNE_AUTOSCALER_FAST_START` | Demand protection, three-second incremental detection, lower-frequency full lifecycle reconciliation, and guarded cold-start optimization. |
+| `DUNE_AUTOSCALER_DEMAND_TTL_SECONDS` / `DUNE_AUTOSCALER_POLL_SECONDS` / `DUNE_AUTOSCALER_RECONCILE_SECONDS` | Demand protection, three-second incremental detection, and lower-frequency full lifecycle reconciliation. |
+| `DUNE_AUTOSCALER_RECENT_BACKUP_MAX_AGE_SECONDS` | Reverified full-backup reuse window for autoscaler cold starts; `0` requires a fresh backup. |
 | `DUNE_ADMIN_METRICS_CACHE_SECONDS` | Single-flight bounded reuse for expensive retained-metrics documents; concurrent refreshes reuse the prior authenticated document, while live autoscaler safety gauges bypass the cache. |
 | `DUNE_SWAP_WARM_ENABLED` / `DUNE_SWAP_WARM_SERVICES` | Optional alternative idle policy for RAM-constrained hosts: keep chosen dynamic maps running and reclaim idle memory into swap instead of stopping the container. Off by default; see [`docs/swap-warm-maps.md`](docs/swap-warm-maps.md). |
 

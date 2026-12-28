@@ -32,7 +32,7 @@ docker run --rm --cpus=2 --memory=6g --cap-drop ALL --cap-add DAC_OVERRIDE \
   -e GOMAXPROCS=2 -e GOFLAGS='-p=2 -buildvcs=false' -e GOTOOLCHAIN=local -e CGO_ENABLED=0 \
   -v "$root/source:/src" \
   -w /src "$builder" sh -ec '
-    go get golang.org/x/net@v0.62.0
+    go get golang.org/x/net@v0.65.0
     go test -tags netgo,builtinassets ./web/...
     go build -tags netgo,builtinassets -trimpath -ldflags "-s -w -X github.com/prometheus/common/version.Version=3.16.0 -X github.com/prometheus/common/version.Revision=e2e28adeee2c5883d000fc82aca6008cfbf7e96d" -o prometheus ./cmd/prometheus
     go build -tags netgo,builtinassets -trimpath -ldflags "-s -w -X github.com/prometheus/common/version.Version=3.16.0 -X github.com/prometheus/common/version.Revision=e2e28adeee2c5883d000fc82aca6008cfbf7e96d" -o promtool ./cmd/promtool

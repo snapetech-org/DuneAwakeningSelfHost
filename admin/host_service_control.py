@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
+import math
 import os
 import pathlib
 import pwd
@@ -13,6 +14,8 @@ import socket
 import subprocess
 import stat
 import tempfile
+import time
+from datetime import datetime
 
 import change_intelligence
 import update_readiness
@@ -42,15 +45,22 @@ class Blocked(RuntimeError):
 
 
 def validate_request(payload, maps):
-    if not isinstance(payload, dict) or set(payload) != {"service", "action", "jobId"}:
+    required = {"service", "action", "jobId"}
+    allowed_maps = set(maps)
+    if (not isinstance(payload, dict) or not required <= set(payload)
+            or set(payload) - required - {"reuseRecentBackup"}):
         raise ValueError("service-control request fields are invalid")
     service = payload["service"]
-    if not isinstance(service, str) or service not in set(maps) | STATEFUL | CONTROL:
+    if not isinstance(service, str) or service not in allowed_maps | STATEFUL | CONTROL:
         raise ValueError("service-control target is outside the recovery allowlist")
     if not isinstance(payload["action"], str) or payload["action"] not in {"start", "stop", "restart"}:
         raise ValueError("service-control action is invalid")
     if not isinstance(payload["jobId"], str) or not JOB_PATTERN.fullmatch(payload["jobId"]):
         raise ValueError("service-control job identifier is invalid")
+    if "reuseRecentBackup" in payload and type(payload["reuseRecentBackup"]) is not bool:
+        raise ValueError("service-control backup reuse option is invalid")
+    if payload.get("reuseRecentBackup") and (payload["action"] != "start" or service not in allowed_maps):
+        raise ValueError("recent backup reuse is limited to map starts")
     return dict(payload)
 
 
@@ -220,6 +230,7 @@ class Admission:
         self.expected_hostname = expected_hostname
         self.policy_path = pathlib.Path(policy_path or "/var/lib/dune-restart-api/approved-control.json")
         self.policy = None
+        self.reused_backup_snapshot = None
         self.environment_digest = hashlib.sha256(self.env_file.read_bytes()).digest()
         self.project = self.values.get("DUNE_RESTART_COMPOSE_PROJECT") or self.values.get("COMPOSE_PROJECT_NAME") or "dune_server"
         if not IDENTIFIER.fullmatch(self.project):
@@ -407,8 +418,179 @@ class Admission:
         path = (self.root / paths[0]).resolve()
         if not path.is_dir() or not path.is_relative_to((self.root / "backups").resolve()):
             raise Blocked("fresh-backup-path-invalid")
+        snapshot_before = self._backup_snapshot(path.name)
         self.run([str(self.root / "scripts/verify-backup.sh"), str(path)], timeout=1800, env=environment)
+        snapshot_after = self._backup_snapshot(path.name)
+        if snapshot_before is not None and snapshot_after == snapshot_before:
+            try:
+                self._record_verified_backup(path, snapshot_after)
+            except (OSError, ValueError, KeyError, Blocked):
+                # Receipt failure only disables the optional reuse optimization.
+                pass
         return path.name
+
+    def _recent_backup_max_age(self):
+        raw = str(self.values.get("DUNE_AUTOSCALER_RECENT_BACKUP_MAX_AGE_SECONDS", "900")).strip()
+        if not re.fullmatch(r"[0-9]{1,4}", raw):
+            return 0
+        value = int(raw)
+        return value if value <= 3600 else 0
+
+    def _backup_snapshot(self, backup_id):
+        if not re.fullmatch(r"[0-9]{8}T[0-9]{6}Z", str(backup_id)):
+            return None
+        backups_path = self.root / "backups"
+        try:
+            if not stat.S_ISDIR(backups_path.lstat().st_mode):
+                return None
+        except OSError:
+            return None
+        backup_root = backups_path.resolve()
+        path = self.root / "backups" / backup_id
+        try:
+            info = path.lstat()
+            if not stat.S_ISDIR(info.st_mode) or path.resolve().parent != backup_root:
+                return None
+            manifest_path = path / "manifest.txt"
+            manifest_info = manifest_path.lstat()
+            if not stat.S_ISREG(manifest_info.st_mode) or manifest_info.st_size > 1024 * 1024:
+                return None
+            manifest_bytes = manifest_path.read_bytes()
+            entries = {}
+            for line in manifest_bytes.decode("utf-8").splitlines():
+                key, separator, value = line.partition("=")
+                if separator and key in {"created_utc", "env_archive"}:
+                    if key in entries:
+                        return None
+                    entries[key] = value
+            env_name = entries.get("env_archive", "")
+            if (entries.get("created_utc") != backup_id or env_name in {".", ".."}
+                    or not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", env_name)):
+                return None
+            env_path = path / env_name
+            env_info = env_path.lstat()
+            if not stat.S_ISREG(env_info.st_mode) or env_info.st_size > 2 * 1024 * 1024:
+                return None
+            env_bytes = env_path.read_bytes()
+            if hashlib.sha256(env_bytes).hexdigest() != self.policy["environmentSha256"]:
+                return None
+            metadata = []
+
+            def fail_walk(error):
+                raise error
+
+            root_info = path.lstat()
+            metadata.append({
+                "path": ".", "kind": "directory", "mode": stat.S_IMODE(root_info.st_mode),
+                "size": root_info.st_size, "mtimeNs": root_info.st_mtime_ns,
+                "ctimeNs": root_info.st_ctime_ns, "inode": root_info.st_ino, "device": root_info.st_dev,
+            })
+            for current, directories, files in os.walk(path, followlinks=False, onerror=fail_walk):
+                directories.sort()
+                files.sort()
+                for name in sorted(directories + files):
+                    item = pathlib.Path(current) / name
+                    item_info = item.lstat()
+                    if not (stat.S_ISDIR(item_info.st_mode) or stat.S_ISREG(item_info.st_mode)):
+                        return None
+                    metadata.append({
+                        "path": str(item.relative_to(path)),
+                        "kind": "directory" if stat.S_ISDIR(item_info.st_mode) else "file",
+                        "mode": stat.S_IMODE(item_info.st_mode),
+                        "size": item_info.st_size,
+                        "mtimeNs": item_info.st_mtime_ns,
+                        "ctimeNs": item_info.st_ctime_ns,
+                        "inode": item_info.st_ino,
+                        "device": item_info.st_dev,
+                    })
+            metadata_bytes = json.dumps(metadata, sort_keys=True, separators=(",", ":")).encode()
+            return {
+                "manifestSha256": hashlib.sha256(manifest_bytes).hexdigest(),
+                "environmentArchive": env_name,
+                "environmentArchiveSha256": hashlib.sha256(env_bytes).hexdigest(),
+                "treeMetadataSha256": hashlib.sha256(metadata_bytes).hexdigest(),
+            }
+        except (OSError, UnicodeError, KeyError):
+            return None
+
+    def _record_verified_backup(self, path, expected_snapshot):
+        backup_id = path.name
+        snapshot = self._backup_snapshot(backup_id)
+        if snapshot is None or snapshot != expected_snapshot:
+            return
+        state_dir = self.policy_path.parent
+        owner = self.root.stat()
+        state_info = state_dir.lstat()
+        if (not stat.S_ISDIR(state_info.st_mode) or state_info.st_uid != owner.st_uid
+                or state_info.st_mode & 0o077):
+            return
+        receipt = {
+            "schemaVersion": 1,
+            "backupId": backup_id,
+            "verifiedAt": time.time(),
+            "environmentSha256": self.policy["environmentSha256"],
+            "composeSha256": self.policy["composeSha256"],
+            "services": self.policy["services"],
+            **snapshot,
+        }
+        descriptor, temporary = tempfile.mkstemp(prefix=".backup-receipt-", dir=state_dir)
+        try:
+            with os.fdopen(descriptor, "w") as handle:
+                json.dump(receipt, handle, sort_keys=True)
+                handle.write("\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.chmod(temporary, 0o600)
+            os.chown(temporary, owner.st_uid, owner.st_gid)
+            os.replace(temporary, state_dir / "latest-verified-backup.json")
+        finally:
+            pathlib.Path(temporary).unlink(missing_ok=True)
+
+    def recent_verified_backup(self):
+        """Return an unchanged, recent host-control-verified backup, or None."""
+        max_age = self._recent_backup_max_age()
+        if max_age == 0 or not self.policy:
+            return None
+        receipt_path = self.policy_path.parent / "latest-verified-backup.json"
+        try:
+            state_info = self.policy_path.parent.lstat()
+            if (not stat.S_ISDIR(state_info.st_mode) or state_info.st_uid != self.root.stat().st_uid
+                    or state_info.st_mode & 0o077):
+                return None
+            info = receipt_path.lstat()
+            owner = self.root.stat()
+            if (not stat.S_ISREG(info.st_mode) or info.st_uid != owner.st_uid
+                    or info.st_mode & 0o077 or not 0 < info.st_size <= 128 * 1024):
+                return None
+            receipt = json.loads(receipt_path.read_text())
+            if not isinstance(receipt, dict):
+                return None
+            backup_id = receipt.get("backupId")
+            datetime.strptime(backup_id, "%Y%m%dT%H%M%SZ")
+            verified_at = receipt.get("verifiedAt")
+            if (isinstance(verified_at, bool) or not isinstance(verified_at, (int, float))
+                    or not math.isfinite(verified_at)):
+                return None
+            age = time.time() - verified_at
+            if age < -60 or age > max_age:
+                return None
+            if (type(receipt.get("schemaVersion")) is not int or receipt["schemaVersion"] != 1
+                    or receipt.get("environmentSha256") != self.policy["environmentSha256"]
+                    or receipt.get("composeSha256") != self.policy["composeSha256"]
+                    or receipt.get("services") != self.policy["services"]):
+                return None
+            snapshot = self._backup_snapshot(backup_id)
+            if snapshot is None or any(receipt.get(key) != value for key, value in snapshot.items()):
+                return None
+            self.reused_backup_snapshot = snapshot
+            return backup_id
+        except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError, OverflowError, Blocked):
+            return None
+
+    def assert_reused_backup_unchanged(self, backup_id):
+        if (self.reused_backup_snapshot is None
+                or self._backup_snapshot(backup_id) != self.reused_backup_snapshot):
+            raise Blocked("verified-backup-changed-before-mutation")
 
     def unchanged_environment(self):
         if hashlib.sha256(self.env_file.read_bytes()).digest() != self.environment_digest:
@@ -425,10 +607,11 @@ def health(socket_path):
         return {"qualified": False, "serviceControlReady": False, "statefulControlReady": False}
 
 
-def control(socket_path, service, action, timeout=1800):
+def control(socket_path, service, action, timeout=1800, reuse_recent_backup=False):
     import secrets
-    import time
     request = {"service": service, "action": action, "jobId": secrets.token_hex(16)}
+    if reuse_recent_backup:
+        request["reuseRecentBackup"] = True
     # Submission is never automatically retried; callers can inspect the durable job ID.
     result = request_socket(socket_path, "POST", "/v1/service-control", request)
     deadline = time.monotonic() + timeout

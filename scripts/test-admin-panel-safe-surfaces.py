@@ -2758,7 +2758,7 @@ class AdminPanelSafeSurfacesTest(unittest.TestCase):
             if path.endswith("/wait"):
                 return {}, json.dumps({"StatusCode": 0}).encode()
             return {}, b""
-        with mock.patch.dict(os.environ, {"DUNE_RESTART_HOST_WORKSPACE": "/srv/dash", "DUNE_RESTART_COMPOSE_IMAGE": "docker:29.10.1-cli@sha256:960ff7847fdf81be967b26b92fb38d89a2c887452d9c4e235e82b39737183967"}), \
+        with mock.patch.dict(os.environ, {"DUNE_RESTART_HOST_WORKSPACE": "/srv/dash", "DUNE_RESTART_COMPOSE_IMAGE": "docker:29.10.2-cli@sha256:61fb9836f5a6413aaf22ca93313c6084e1ce054a9ca65d199540a3e689ec3ace"}), \
              mock.patch.object(self.panel, "docker_api", return_value={"Name": "kspls0"}), \
              mock.patch.object(self.panel, "docker_http_request", side_effect=request), \
              mock.patch.object(self.panel, "docker_http_get", return_value=({}, b"")):
@@ -3900,13 +3900,13 @@ class AdminPanelSafeSurfacesTest(unittest.TestCase):
     def test_autoscaler_start_uses_guarded_host_service_control(self):
         original_control = self.panel.control_docker_service
         calls = []
-        self.panel.control_docker_service = lambda service, action: calls.append((service, action)) or {"ok": True}
+        self.panel.control_docker_service = lambda service, action, **kwargs: calls.append((service, action, kwargs.get("reuse_recent_backup"))) or {"ok": True}
         self.addCleanup(lambda: setattr(self.panel, "control_docker_service", original_control))
 
         result = self.panel.autoscaler_service_action("arrakeen", "start")
 
         self.assertTrue(result["ok"])
-        self.assertEqual(calls, [("arrakeen", "start")])
+        self.assertEqual(calls, [("arrakeen", "start", True)])
         restart_source = (ROOT / "scripts" / "restart-target.sh").read_text(encoding="utf-8")
         patch_source = (ROOT / "scripts" / "patch-logoff-timers-runtime.sh").read_text(encoding="utf-8")
         self.assertIn("target_logoff_containers", restart_source)

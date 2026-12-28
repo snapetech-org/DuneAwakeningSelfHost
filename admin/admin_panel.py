@@ -2316,6 +2316,7 @@ ENV_KEY_DEFINITIONS = {
     "DUNE_AUTOSCALER_SIMULATION_REQUIRED_SERVICES": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Maps that must remain live because their crafting, production, or world simulation does not advance while stopped."},
     "DUNE_AUTOSCALER_IDLE_SECONDS": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Minimum-profile and legacy default retention seconds."},
     "DUNE_AUTOSCALER_DEMAND_TTL_SECONDS": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Protection window for a demand that has not yet produced an online player."},
+    "DUNE_AUTOSCALER_RECENT_BACKUP_MAX_AGE_SECONDS": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Maximum age of a verified full backup that autoscaler cold starts may revalidate and reuse; zero requires a fresh backup."},
     "DUNE_AUTOSCALER_POLL_SECONDS": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Incremental Director-demand scan cadence, bounded to 1–60 seconds."},
     "DUNE_AUTOSCALER_RECONCILE_SECONDS": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Full Docker/player/lifecycle reconciliation cadence, bounded to the demand scan cadence through 300 seconds."},
     "DUNE_AUTOSCALER_BALANCED_RETENTION_SECONDS": {"group": "Autoscaling", "secret": False, "restart": True, "why": "Balanced default warm retention seconds."},
@@ -4667,7 +4668,7 @@ def autoscaler_service_action(service, action):
         return dict(result, service=service, action="stop", postHooks=False)
     # Dynamic starts use the same host admission and native post-start hooks as
     # operator starts; never bypass them with a raw Docker container start.
-    return control_docker_service(service, action)
+    return control_docker_service(service, action, reuse_recent_backup=(action == "start"))
 
 
 def maintenance_restart_is_executing():
@@ -5059,7 +5060,7 @@ def docker_service_logs(service, tail=200, since=None, inventory=None):
     }
 
 
-def control_docker_service(service, action):
+def control_docker_service(service, action, *, reuse_recent_backup=False):
     service = str(service or "").strip()
     action = str(action or "").strip().lower()
     if not re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", service):
@@ -5076,9 +5077,11 @@ def control_docker_service(service, action):
         raise PermissionError("stateful service control is disabled; set DUNE_ADMIN_STATEFUL_SERVICE_CONTROL_ENABLED=true")
     if not SERVICE_CONTROL_ENABLED:
         raise PermissionError("service control is disabled")
-    result = host_service_control.control(
-        os.environ.get("DUNE_RESTART_API_SOCKET", "/run/dune-restart-api.sock"), service, action,
-    )
+    socket_path = os.environ.get("DUNE_RESTART_API_SOCKET", "/run/dune-restart-api.sock")
+    if reuse_recent_backup:
+        result = host_service_control.control(socket_path, service, action, reuse_recent_backup=True)
+    else:
+        result = host_service_control.control(socket_path, service, action)
     result["postState"] = next((row for row in docker_service_inventory() if row["service"] == service), None)
     return result
 

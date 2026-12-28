@@ -95,13 +95,13 @@ fi
 if [[ ${4:-} == restart-compose ]] && jq -e 'any(.Results[].Vulnerabilities[]?; true)' scan.json >/dev/null; then
   # The upstream Docker CLI image contains the CLI only, not dockerd. Trivy
   # associates daemon-only Moby CVEs and Docker CLI's fixed v29.7.0 archive
-  # change with the older shared module metadata. Bind this VEX to this exact
-  # candidate ID and verify both binary versions before applying it.
+  # change with shared module metadata. Bind this VEX to this exact candidate
+  # ID and verify the installed client and plugin set before applying it.
   cli_version=$(docker run --rm --read-only --network none --cap-drop ALL \
     --security-opt no-new-privileges --entrypoint docker "$id" --version)
-  [[ "$cli_version" == 'Docker version 29.10.1,'* ]]
+  [[ "$cli_version" == 'Docker version 29.10.2,'* ]]
   docker run --rm --read-only --network none --cap-drop ALL --security-opt no-new-privileges \
-    --entrypoint sh "$id" -ec 'test ! -e /usr/local/bin/dockerd'
+    --entrypoint sh "$id" -ec 'test ! -e /usr/local/bin/dockerd && test ! -e /usr/local/libexec/docker/cli-plugins/docker-buildx'
   compose_version=$(docker run --rm --read-only --network none --cap-drop ALL \
     --security-opt no-new-privileges --entrypoint docker "$id" compose version --short)
   [[ "$compose_version" == 5.8.1 ]]
@@ -115,9 +115,10 @@ import uuid
 image, report_path, output_path = sys.argv[1:]
 report = json.loads(Path(report_path).read_text())
 reviewed = {
-    "CVE-2026-17106": "Docker CLI 29.10.1 includes the upstream fix shipped in Docker CLI 29.7.0; the vulnerable archive handling is not present in this release.",
-    "CVE-2026-41567": "This issue is in Docker Engine daemon archive upload handling. This helper image contains the Docker CLI and has no dockerd binary.",
-    "CVE-2026-42306": "This issue is in Docker Engine daemon mount setup for archive copy operations. This helper image contains the Docker CLI and has no dockerd binary.",
+    "CVE-2026-17106": ("Docker CLI 29.10.2 includes the upstream fix shipped in Docker CLI 29.7.0; the vulnerable archive handling is not present in this release.", "https://github.com/docker/cli/releases/tag/v29.7.0"),
+    "CVE-2026-41567": ("This issue is in Docker Engine daemon archive upload handling. This helper image contains the Docker CLI and has no dockerd binary.", "https://docs.docker.com/engine/release-notes/29.5/"),
+    "CVE-2026-42306": ("This issue is in Docker Engine daemon mount setup for archive copy operations. This helper image contains the Docker CLI and has no dockerd binary.", "https://docs.docker.com/engine/release-notes/29.5/"),
+    "CVE-2026-92543": ("This issue is in Docker Engine daemon registry transport handling. This helper image contains the Docker CLI and has no dockerd binary.", "https://docs.docker.com/engine/release-notes/29.5/"),
 }
 found = {}
 for result in report.get("Results", []):
@@ -133,8 +134,8 @@ statements = [{
     "products": [{"@id": found[cve]}],
     "status": "not_affected",
     "justification": "vulnerable_code_not_in_execute_path",
-    "impact_statement": f"{image}: {reviewed[cve]}",
-    "action_statement": "https://github.com/docker/cli/releases/tag/v29.7.0",
+    "impact_statement": f"{image}: {reviewed[cve][0]}",
+    "action_statement": reviewed[cve][1],
 } for cve in sorted(found)]
 vex = {
     "@context": "https://openvex.dev/ns/v0.2.0",

@@ -30,7 +30,7 @@ docker run --rm --cpus=2 --memory=4g --cap-drop ALL --cap-add DAC_OVERRIDE \
   -e GOMAXPROCS=2 -e GOFLAGS='-p=2 -buildvcs=false' -e GOTOOLCHAIN=local -e CGO_ENABLED=0 \
   -v "$root/source:/src" \
   -w /src "$builder" sh -ec '
-    go get golang.org/x/net@v0.62.0
+    go get golang.org/x/net@v0.65.0
     go test -short ./collector
     go build -trimpath -ldflags "-s -w -X github.com/prometheus/common/version.Version=1.12.1 -X github.com/prometheus/common/version.Revision=6044da783597cc3b57aef7580ddcdcff58a4ee99" -o node_exporter .
   '
