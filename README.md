@@ -1,5 +1,17 @@
 # DuneAwakeningSelfHost (DASH)
 
+<p align="center">
+  <a href="https://github.com/snapetech-org/DuneAwakeningSelfHost/actions/workflows/release.yml"><img src="https://github.com/snapetech-org/DuneAwakeningSelfHost/actions/workflows/release.yml/badge.svg" alt="Release build status"></a>
+  <a href="https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/latest"><img src="https://img.shields.io/github/v/release/snapetech-org/DuneAwakeningSelfHost?sort=date&amp;label=version&amp;color=007ec6" alt="Latest release"></a>
+  <a href="compose.yaml"><img src="https://img.shields.io/badge/docker-compose-007ec6?logo=docker&amp;logoColor=white" alt="docker compose"></a>
+  <br>
+  <a href="https://github.com/snapetech-org/DuneAwakeningSelfHost/releases/latest"><img src="https://img.shields.io/badge/Linux-x86--64-32699b?logo=linux&amp;logoColor=white" alt="Linux x86-64"></a>
+  <a href="packaging/ansible/"><img src="https://img.shields.io/badge/Ansible-playbooks-32699b?logo=ansible&amp;logoColor=white" alt="Ansible playbooks"></a>
+  <a href="packaging/cloud-init/"><img src="https://img.shields.io/badge/cloud--init-templates-007ec6" alt="cloud-init templates"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-de5a32" alt="license MIT"></a>
+  <a href="https://github.com/snapetech-org/DuneAwakeningSelfHost/issues"><img src="https://img.shields.io/badge/support-issues-5865F2?logo=github&amp;logoColor=white" alt="support issues"></a>
+</p>
+
 DASH is a Linux/Docker Compose operations harness for the official Steam-installed **Dune: Awakening Self-Hosted Server** package.
 
 Support DASH development through [PayPal](https://www.paypal.com/donate/?business=donations%40snape.tech) or [Ko-fi](https://ko-fi.com/snapetech).
