@@ -400,6 +400,54 @@ class GuardTests(unittest.TestCase):
                             with self.assertRaisesRegex(CONTROL.Blocked, 'current-or-recent-players-present'):
                                 admission.require_player_clearance(service, action)
 
+    def test_readiness_admits_online_players_only_for_cold_map_starts(self):
+        # Runs the real clearance, readiness and signature checks. The separate player
+        # query always passes here, so any refusal comes from readiness itself.
+        update_readiness = CONTROL.update_readiness
+        for service, action, status, online, ready, allowed in (
+            ('arrakeen', 'start', 'exited', 0, True, True),
+            ('arrakeen', 'start', 'exited', 1, True, True),
+            ('arrakeen', 'start', 'created', 1, True, True),
+            ('arrakeen', 'start', 'exited', 1, False, False),
+            ('arrakeen', 'start', 'running', 1, True, False),
+            ('arrakeen', 'restart', 'exited', 1, True, False),
+            ('arrakeen', 'stop', 'running', 1, True, False),
+            ('postgres', 'start', 'exited', 1, True, False),
+        ):
+            with self.subTest(service=service, action=action, status=status, online=online, ready=ready), tempfile.TemporaryDirectory() as directory:
+                root = pathlib.Path(directory)
+                admission = self.policy_fixture(root)
+                admission.require_policy()
+                secret = b'k' * 32
+                commit = 'a' * 40
+                snapshot = {
+                    'candidate': {'imageTag': '1-0-shipping', 'currentImageTag': '1-0-shipping', 'status': 'current'},
+                    'checks': {name: True for name in update_readiness.REQUIRED_CHECKS},
+                    'onlinePlayers': online, 'details': {'deploymentAssurance': {'commit': commit}},
+                }
+                store = update_readiness.Store(root / 'evidence', secret)
+                store.certify(snapshot, 'owner', source_commit=commit)
+                if not ready:
+                    snapshot['checks'][next(iter(snapshot['checks']))] = False
+                response = mock.Mock(status=200)
+                response.read.side_effect = lambda *_: json.dumps(store.status(snapshot)).encode()
+                connection = mock.Mock()
+                connection.getresponse.return_value = response
+                admission.values.update(DUNE_ADMIN_TOKEN='fixture', DUNE_CHANGE_INTELLIGENCE_EVIDENCE_DIR=str(root / 'evidence'))
+                with mock.patch.object(API, 'ROOT', root), mock.patch.object(API, 'CONTROL_STATE', root / 'jobs'), \
+                        mock.patch.object(API.host_service_control, 'Admission', return_value=admission), \
+                        mock.patch.object(CONTROL.http.client, 'HTTPConnection', return_value=connection), \
+                        mock.patch.object(CONTROL.change_intelligence, 'read_secret', return_value=secret), \
+                        mock.patch.multiple(admission, require_policy=mock.Mock(), require_gate=mock.Mock(), players=mock.Mock(),
+                                            same_image=mock.Mock(return_value='image'), run=mock.Mock(return_value=status + '\n'),
+                                            approved_environment=mock.Mock(side_effect=lambda env: env),
+                                            unchanged_environment=mock.Mock(), backup=mock.Mock(return_value='verified-backup'),
+                                            recover_existing=mock.Mock(return_value={'ok': True, 'exitCode': 0, 'postHooks': True})):
+                    job = {'jobId': 'f' * 32, 'service': service, 'action': action}
+                    API.execute_control(job)
+                    self.assertEqual(job['state'], 'completed' if allowed else 'blocked', job.get('error'))
+                    self.assertEqual(admission.recover_existing.called, allowed)
+
     def test_same_image_change_during_backup_blocks_before_mutation(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)

@@ -140,8 +140,8 @@ def execute_control(job):
         job.update(state="checking", ok=False)
         save_control_job(job)
         original_image = admission.same_image(job["service"])
-        admission.require_player_clearance(job["service"], job["action"])
-        receipt = admission.readiness()
+        cold_start = admission.require_player_clearance(job["service"], job["action"]) is True
+        receipt = admission.readiness(allow_online_players=cold_start)
         phase = "stop" if job["action"] == "stop" else job["action"]
         native = {"target": job["service"], "services": [job["service"]], "action": "shutdown" if phase == "stop" else "restart",
                   "phase": phase, "dryRun": False, "fastDynamicStart": False, "jobId": job["jobId"]}
@@ -164,8 +164,8 @@ def execute_control(job):
         admission.unchanged_environment()
         if original_image != admission.same_image(job["service"]):
             raise host_service_control.Blocked("admission-changed-during-backup")
-        admission.require_player_clearance(job["service"], job["action"])
-        if receipt != admission.readiness():
+        cold_start = admission.require_player_clearance(job["service"], job["action"]) is True
+        if receipt != admission.readiness(allow_online_players=cold_start):
             raise host_service_control.Blocked("admission-changed-during-backup")
         if backup_reused:
             admission.assert_reused_backup_unchanged(backup_id)
