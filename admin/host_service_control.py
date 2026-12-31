@@ -270,13 +270,15 @@ class Admission:
         return counts
 
     def require_player_clearance(self, service, action):
+        """Return True only for a cold map start, which may proceed with players online."""
         if action == "start" and service not in STATEFUL | CONTROL:
             # The caller has verified the approved container and image.
             identifier = self.policy["services"][service]["containerId"]
             status = self.run(["docker", "inspect", "--format", "{{.State.Status}}", identifier]).strip()
             if status in {"created", "exited"}:
-                return
+                return True
         self.players()
+        return False
 
     def require_policy(self):
         metadata = self.policy_path.lstat()
@@ -353,7 +355,7 @@ class Admission:
         if patch.is_file() and enabled(self.values.get("DUNE_LOGOFF_TIMER_RUNTIME_PATCH_ENABLED", "true")):
             self.run([str(patch), "--local", "--dry-run"], timeout=180, env=environment)
 
-    def readiness(self, *, return_receipt=False):
+    def readiness(self, *, return_receipt=False, allow_online_players=False):
         configured = dict(self.values)
         if configured.get("DUNE_ADMIN_TOKEN_FILE"):
             configured["DUNE_ADMIN_TOKEN_FILE"] = str(self.host_path(configured["DUNE_ADMIN_TOKEN_FILE"], ""))
@@ -373,7 +375,9 @@ class Admission:
             connection.close()
         evaluation = status.get("evaluation") or {}
         latest = status.get("latest") or {}
-        if status.get("applyReady") is not True or status.get("currentReceiptReady") is not True or evaluation.get("immediateReady") is not True:
+        # immediateReady is scheduledReady plus an empty farm.
+        required = "scheduledReady" if allow_online_players else "immediateReady"
+        if status.get("applyReady") is not True or status.get("currentReceiptReady") is not True or evaluation.get(required) is not True:
             raise Blocked("fresh-readiness-not-ready")
         filename = latest.get("file") or ""
         if not re.fullmatch(r"update-readiness-[0-9a-f]{32}\.signed\.json", filename):
